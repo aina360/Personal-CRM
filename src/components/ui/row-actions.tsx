@@ -65,8 +65,14 @@ export function RowActionsMenu({
         <DropdownMenu.Content
           align={align}
           sideOffset={6}
+          // Keep clear of the screen edge: with the default 0 padding a menu that was
+          // wider than its trigger's spot could touch or cross the viewport edge.
+          collisionPadding={8}
           onClick={(e) => e.stopPropagation()}
-          className="z-50 w-40 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+          // w-max, not a fixed width: items never wrap, so a long label ("Copy
+          // standalone HTML (no iframe)") used to overflow a fixed w-40 box and run
+          // off the screen. min-w-40 keeps short menus the same size as before.
+          className="z-50 w-max min-w-40 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
         >
           {actions.map((a) =>
             a.items ? (
@@ -81,8 +87,9 @@ export function RowActionsMenu({
                   <DropdownMenu.SubContent
                     sideOffset={4}
                     alignOffset={-4}
+                    collisionPadding={8}
                     onClick={(e) => e.stopPropagation()}
-                    className="z-50 w-44 rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+                    className="z-50 w-max min-w-44 max-w-[calc(100vw-1rem)] rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
                   >
                     {a.items.map((sub) => (
                       <DropdownMenu.Item
