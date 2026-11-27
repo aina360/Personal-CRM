@@ -14,9 +14,10 @@ import { IconEye, IconPencil, IconPlus, IconTrash } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { istDateKey } from "@/lib/attendance";
 import { labelOf, REPORT_PLATFORMS, REPORT_STATUSES, REPORT_TYPES, type ReportStatus } from "@/lib/monthly-report";
+import { CalendarGrid } from "@/components/monthly-report/calendar-grid";
 import { EntryDialog } from "@/components/monthly-report/entry-dialog";
 import { PlanDialog } from "@/components/monthly-report/plan-dialog";
-import type { ReportClient, ReportEntry } from "@/components/monthly-report/types";
+import type { PostLine, ReportClient, ReportEntry } from "@/components/monthly-report/types";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: format(new Date(2000, i, 1), "MMMM") }));
 const ALL = "ALL";
@@ -54,7 +55,9 @@ export function MonthlyReportView() {
   const [status, setStatus] = useState(ALL);
   const [day, setDay] = useState("");
   const [data, setData] = useState<{ key: string; clients: ReportClient[]; entries: ReportEntry[] } | null>(null);
-  const [open, setOpen] = useState<{ entry: ReportEntry | null } | null>(null);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  // clientId/date pre-fill a new entry started from a cell in the calendar.
+  const [open, setOpen] = useState<{ entry: ReportEntry | null; clientId?: string; date?: string } | null>(null);
   const [planFor, setPlanFor] = useState<ReportClient | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ReportEntry | null>(null);
   const [creating, setCreating] = useState(false);
@@ -82,14 +85,16 @@ export function MonthlyReportView() {
     .filter((e) => clientId === ALL || e.clientId === clientId)
     .filter((e) => !day || e.date === day);
   // Type and status belong to the platform lines, so an entry matches when one line satisfies both.
-  const matches = (e: ReportEntry) => e.posts.some((p) => (type === ALL || p.type === type) && (status === ALL || p.status === status));
+  const lineMatches = (p: PostLine) => (type === ALL || p.type === type) && (status === ALL || p.status === status);
+  const matches = (e: ReportEntry) => e.posts.some(lineMatches);
   const visible = entries.filter(matches);
 
-  const lines = visible.flatMap((e) => e.posts).filter((p) => (type === ALL || p.type === type) && (status === ALL || p.status === status));
+  const lines = visible.flatMap((e) => e.posts).filter(lineMatches);
   const posted = lines.filter((p) => p.status === "POSTED").length;
   const sum = (key: "views" | "reach" | "leads") => lines.reduce((n, p) => n + p[key], 0).toLocaleString("en-IN");
 
   const selected = clients.find((c) => c.id === clientId);
+  const shownClients = selected ? [selected] : clients;
   const canCreate = clients.some((c) => c.canCreate);
   const thisYear = Number(today.slice(0, 4));
   const years = Array.from({ length: 6 }, (_, i) => String(thisYear + 1 - i)).map((y) => ({ value: y, label: y }));
@@ -126,6 +131,13 @@ export function MonthlyReportView() {
           <p className="text-sm text-muted-foreground">Date-wise content for each client, month by month.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <div className="flex rounded-md border border-border p-0.5" role="group" aria-label="View">
+            {([["grid", "Client calendar"], ["list", "List"]] as const).map(([value, label]) => (
+              <Button key={value} type="button" size="sm" variant={view === value ? "default" : "ghost"} aria-pressed={view === value} onClick={() => setView(value)}>
+                {label}
+              </Button>
+            ))}
+          </div>
           {selected && (
             <Button type="button" variant="outline" onClick={() => setPlanFor(selected)}>
               Content plan
@@ -177,6 +189,18 @@ export function MonthlyReportView() {
 
       {loading ? (
         <SkeletonTable rows={6} columns={5} />
+      ) : view === "grid" && clients.length > 0 ? (
+        <CalendarGrid
+          year={Number(year)}
+          month={Number(month)}
+          today={today}
+          clients={shownClients}
+          entries={visible}
+          lineMatches={lineMatches}
+          onOpen={(entry) => setOpen({ entry })}
+          onAdd={(id, date) => setOpen({ entry: null, clientId: id, date })}
+          onPlan={setPlanFor}
+        />
       ) : visible.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-sm text-muted-foreground">
@@ -260,8 +284,8 @@ export function MonthlyReportView() {
         <EntryDialog
           entry={open.entry}
           clients={clients}
-          defaultClientId={clientId === ALL ? "" : clientId}
-          defaultDate={day || (period === `${thisYear}-${Number(today.slice(5, 7))}` ? today : `${year}-${month.padStart(2, "0")}-01`)}
+          defaultClientId={open.clientId ?? (clientId === ALL ? "" : clientId)}
+          defaultDate={open.date ?? (day || (period === `${thisYear}-${Number(today.slice(5, 7))}` ? today : `${year}-${month.padStart(2, "0")}-01`))}
           onClose={() => setOpen(null)}
           onSaved={load}
         />
