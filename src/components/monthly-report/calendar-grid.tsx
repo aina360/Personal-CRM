@@ -7,8 +7,6 @@ import { labelOf, monthBounds, REPORT_PLATFORMS, REPORT_STATUSES, REPORT_TYPES, 
 import type { PostLine, ReportClient, ReportEntry } from "@/components/monthly-report/types";
 import { cn } from "@/lib/utils";
 
-const TYPE_LETTER: Record<ReportType, string> = { POST: "P", CAROUSEL: "C", REEL: "R", STORY: "S" };
-
 type Tone = "posted" | "left" | "working" | "idea";
 
 const TONES: Record<Tone, { label: string; className: string }> = {
@@ -60,37 +58,35 @@ export function CalendarGrid({
   const days = Array.from({ length: Number(to.slice(8)) }, (_, i) => {
     const key = `${from.slice(0, 8)}${String(i + 1).padStart(2, "0")}`;
     const date = new Date(year, month - 1, i + 1);
-    return { key, day: i + 1, weekday: format(date, "EEEEE"), sunday: date.getDay() === 0 };
+    return { key, day: i + 1, weekday: format(date, "EEE"), sunday: date.getDay() === 0 };
   });
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-        <span>
-          {REPORT_TYPES.map((t) => `${TYPE_LETTER[t.value]} = ${t.label}`).join("  ·  ")}
-        </span>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {Object.values(TONES).map((t) => (
-          <span key={t.label} className={cn("rounded px-1.5 py-0.5 font-medium", t.className)}>
+          <span key={t.label} className={cn("rounded px-2 py-0.5 font-medium", t.className)}>
             {t.label}
           </span>
         ))}
-        <span>Click an empty date to add content.</span>
+        <span>Click content to update it, or an empty date to add.</span>
       </div>
       <Card>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-max min-w-full border-separate border-spacing-0 text-xs">
+          {/* Scrolls both ways inside the card, so the dates and client names stay in view. */}
+          <div className="max-h-[70vh] overflow-auto rounded-xl">
+            <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 z-10 w-52 min-w-52 border-b border-r border-border bg-card px-3 py-2 text-left font-medium text-muted-foreground">
+                  <th className="sticky left-0 top-0 z-30 w-64 min-w-64 border-b border-r border-border bg-card px-4 py-3 text-left font-medium text-muted-foreground">
                     Client
                   </th>
                   {days.map((d) => (
                     <th
                       key={d.key}
-                      className={cn("w-10 min-w-10 border-b border-border py-1 text-center font-medium", d.sunday && "bg-muted/40", d.key === today && "text-primary")}
+                      className={cn("sticky top-0 z-20 w-28 min-w-28 border-b border-r border-border/60 bg-card py-2 text-center text-base font-semibold", d.key === today && "text-primary")}
                     >
-                      <span className="block text-[10px] text-muted-foreground">{d.weekday}</span>
+                      <span className={cn("block text-xs font-medium text-muted-foreground", d.sunday && "text-destructive")}>{d.weekday}</span>
                       {d.day}
                     </th>
                   ))}
@@ -105,14 +101,15 @@ export function CalendarGrid({
                   const paused = client.plan && client.plan.serviceStatus !== "ACTIVE";
                   return (
                     <tr key={client.id}>
-                      <th className="sticky left-0 z-10 border-b border-r border-border/60 bg-card px-3 py-2 text-left align-top font-normal">
-                        <p className="truncate text-sm font-medium">{client.name}</p>
+                      <th className="sticky left-0 z-10 w-64 max-w-64 border-b border-r border-border/60 bg-card px-4 py-3 text-left align-top font-normal">
+                        <p className="truncate text-base font-semibold">{client.name}</p>
                         {groups.length > 0 ? (
                           <p className="text-muted-foreground">
                             <span className="font-medium text-foreground">
                               {posted}/{groups.length}
                             </span>{" "}
-                            posted · {byType.map((x) => `${TYPE_LETTER[x.t.value]} ${x.n}`).join(" ")}
+                            posted
+                            <span className="block text-xs">{byType.map((x) => `${x.t.label} ${x.n}`).join(" · ")}</span>
                           </p>
                         ) : (
                           <p className="text-muted-foreground">Nothing this month</p>
@@ -130,8 +127,8 @@ export function CalendarGrid({
                       {days.map((d) => {
                         const onDay = mine.filter((e) => e.date === d.key);
                         return (
-                          <td key={d.key} className={cn("group h-14 border-b border-border/60 p-0.5 text-center align-top", d.sunday && "bg-muted/40", d.key === today && "bg-primary/5")}>
-                            <div className="flex h-full flex-col items-center gap-0.5">
+                          <td key={d.key} className={cn("group h-24 border-b border-r border-border/60 p-1.5 text-center align-top", d.sunday && "bg-muted/40", d.key === today && "bg-primary/5")}>
+                            <div className="flex h-full flex-col items-stretch gap-1.5">
                               {onDay.flatMap((e) =>
                                 typeGroups(e.posts.filter(lineMatches)).map(([type, lines]) => {
                                   const tone = TONES[toneOf(lines.map((l) => l.status))];
@@ -143,9 +140,9 @@ export function CalendarGrid({
                                       onClick={() => onOpen(e)}
                                       title={`${e.title}\n${labelOf(REPORT_TYPES, type)} — ${detail}`}
                                       aria-label={`${client.name}, ${d.key}, ${labelOf(REPORT_TYPES, type)}, ${tone.label}: ${e.title}`}
-                                      className={cn("w-7 rounded py-0.5 font-semibold transition-opacity hover:opacity-75", tone.className)}
+                                      className={cn("w-full rounded-md px-2 py-1.5 text-sm font-semibold transition-opacity hover:opacity-75", tone.className)}
                                     >
-                                      {TYPE_LETTER[type]}
+                                      {labelOf(REPORT_TYPES, type)}
                                     </button>
                                   );
                                 })
@@ -157,10 +154,10 @@ export function CalendarGrid({
                                   aria-label={`Add content for ${client.name} on ${d.key}`}
                                   className={cn(
                                     "flex w-full items-center justify-center rounded text-muted-foreground opacity-0 transition-opacity hover:bg-primary/10 focus-visible:opacity-100 group-hover:opacity-100",
-                                    onDay.length === 0 ? "h-full" : "h-4"
+                                    onDay.length === 0 ? "h-full" : "h-6"
                                   )}
                                 >
-                                  <IconPlus className="h-3 w-3" />
+                                  <IconPlus className="h-4 w-4" />
                                 </button>
                               )}
                             </div>

@@ -37,7 +37,7 @@ describe("entryBodySchema", () => {
 
   it("rejects impossible dates, script links and an entry with no platform", () => {
     expect(entryBodySchema.safeParse({ ...base, date: "2026-02-30" }).success).toBe(false);
-    expect(entryBodySchema.safeParse({ ...base, videoLink: "javascript:alert(1)" }).success).toBe(false);
+    expect(entryBodySchema.safeParse({ ...base, posts: [{ ...base.posts[0], postLink: "javascript:alert(1)" }] }).success).toBe(false);
     expect(entryBodySchema.safeParse({ ...base, posts: [] }).success).toBe(false);
   });
 });

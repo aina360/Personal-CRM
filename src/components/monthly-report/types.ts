@@ -24,7 +24,6 @@ export interface ReportEntry {
   editDueDate: string | null;
   postedOn: string | null;
   postingTime: string | null;
-  videoLink: string | null;
   notes: string | null;
   updatedByName: string | null;
   posts: PostLine[];

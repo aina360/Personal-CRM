@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogHeader, DialogBody, DialogFooter, DialogTi
 import { Dropdown } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { TimePicker } from "@/components/ui/time-picker";
 import { useToast } from "@/components/providers/toast-provider";
 import { REPORT_PLATFORMS, REPORT_TYPES, SERVICE_STATUSES, WEEKDAYS, type ReportType } from "@/lib/monthly-report";
 import type { ContentPlan, ReportClient } from "@/components/monthly-report/types";
@@ -63,7 +64,7 @@ export function PlanDialog({ client, onClose, onSaved }: { client: ReportClient;
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Default posting time</Label>
-                  <Input type="time" value={plan.postingTime ?? ""} onChange={(e) => set("postingTime", e.target.value || null)} />
+                  <TimePicker value={plan.postingTime ?? ""} disabled={readOnly} onChange={(v) => set("postingTime", v || null)} />
                 </div>
                 <div className="flex flex-col gap-1.5">
                   <Label>Edit due (days before posting)</Label>

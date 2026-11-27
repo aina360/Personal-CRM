@@ -4313,7 +4313,6 @@ model ClientReportEntry {
   editDueDate DateTime?          @db.Date
   postedOn    DateTime?          @db.Date
   postingTime String?            @db.VarChar(5)
-  videoLink   String?            @db.Text
   notes       String?            @db.Text
   createdById String
   createdBy   User               @relation("ClientReportCreatedBy", fields: [createdById], references: [id])

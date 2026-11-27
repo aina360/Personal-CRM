@@ -90,7 +90,8 @@ export function MonthlyReportView() {
   const visible = entries.filter(matches);
 
   const lines = visible.flatMap((e) => e.posts).filter(lineMatches);
-  const posted = lines.filter((p) => p.status === "POSTED").length;
+  // Counted per content item (posted once every matching platform line is), so Content = Posted + Left.
+  const posted = visible.filter((e) => e.posts.filter(lineMatches).every((p) => p.status === "POSTED")).length;
   const sum = (key: "views" | "reach" | "leads") => lines.reduce((n, p) => n + p[key], 0).toLocaleString("en-IN");
 
   const selected = clients.find((c) => c.id === clientId);
@@ -181,7 +182,7 @@ export function MonthlyReportView() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Stat label="Content" value={visible.length} />
         <Stat label="Posted" value={posted} />
-        <Stat label="Left" value={lines.length - posted} />
+        <Stat label="Left" value={visible.length - posted} />
         <Stat label="Views" value={sum("views")} />
         <Stat label="Reach" value={sum("reach")} />
         <Stat label="Leads" value={sum("leads")} />

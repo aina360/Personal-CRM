@@ -54,7 +54,6 @@ export function serializeReportEntry(e: EntryWithRelations) {
     editDueDate: key(e.editDueDate),
     postedOn: key(e.postedOn),
     postingTime: e.postingTime,
-    videoLink: e.videoLink,
     notes: e.notes,
     updatedByName: e.updatedBy ? [e.updatedBy.name, e.updatedBy.surname].filter(Boolean).join(" ") : null,
     posts: e.posts.map((p) => ({

@@ -107,7 +107,6 @@ export const entryBodySchema = z.object({
   editDueDate: optionalDate,
   postedOn: optionalDate,
   postingTime: optionalTime,
-  videoLink: optionalLink,
   notes: optionalText(3000),
   posts: z
     .array(

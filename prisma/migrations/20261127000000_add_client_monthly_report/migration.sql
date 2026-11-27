@@ -29,7 +29,6 @@ CREATE TABLE `ClientReportEntry` (
     `editDueDate` DATE NULL,
     `postedOn` DATE NULL,
     `postingTime` VARCHAR(5) NULL,
-    `videoLink` TEXT NULL,
     `notes` TEXT NULL,
     `createdById` VARCHAR(191) NOT NULL,
     `updatedById` VARCHAR(191) NULL,

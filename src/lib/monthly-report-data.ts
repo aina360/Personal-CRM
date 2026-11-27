@@ -13,7 +13,6 @@ export function entryData(b: EntryBody) {
     editDueDate: date(b.editDueDate),
     postedOn: date(b.postedOn),
     postingTime: b.postingTime ?? null,
-    videoLink: b.videoLink,
     notes: b.notes,
   };
 }

@@ -8,6 +8,7 @@ import { Dropdown } from "@/components/ui/dropdown";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { TimePicker } from "@/components/ui/time-picker";
 import { IconPlus, IconX } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { addDaysToKey, POST_METRICS, REPORT_PLATFORMS, REPORT_STATUSES, REPORT_TYPES } from "@/lib/monthly-report";
@@ -17,7 +18,6 @@ interface Form {
   clientId: string;
   date: string;
   title: string;
-  videoLink: string;
   editDueDate: string;
   postedOn: string;
   postingTime: string;
@@ -48,7 +48,6 @@ function newForm(client: ReportClient | undefined, date: string): Form {
     clientId: client?.id ?? "",
     date,
     title: "",
-    videoLink: "",
     editDueDate: date ? addDaysToKey(date, -(plan?.editDueDaysBefore ?? 1)) : "",
     postedOn: "",
     postingTime: plan?.postingTime ?? "",
@@ -64,7 +63,6 @@ const fromEntry = (e: ReportEntry): Form => ({
   clientId: e.clientId,
   date: e.date,
   title: e.title,
-  videoLink: e.videoLink ?? "",
   editDueDate: e.editDueDate ?? "",
   postedOn: e.postedOn ?? "",
   postingTime: e.postingTime ?? "",
@@ -170,10 +168,6 @@ export function EntryDialog({
                 </Field>
               </div>
 
-              <Field label="Video in Google Drive">
-                <Input type="url" value={form.videoLink} onChange={(e) => set("videoLink", e.target.value)} placeholder="Paste the Google Drive link" />
-              </Field>
-
               <div className="flex min-w-0 flex-col gap-2">
                 <p className="text-sm font-medium">
                   Posts <span className="font-normal text-muted-foreground">- one line per platform and type, slide sideways for all fields</span>
@@ -246,7 +240,7 @@ export function EntryDialog({
                   <DatePicker value={form.postedOn} onChange={(v) => set("postedOn", v)} />
                 </Field>
                 <Field label="Posting time">
-                  <Input type="time" value={form.postingTime} onChange={(e) => set("postingTime", e.target.value)} />
+                  <TimePicker value={form.postingTime} disabled={readOnly} onChange={(v) => set("postingTime", v)} />
                 </Field>
                 <Field label="Length / pages">
                   <Input type="number" min={0} max={1000} value={form.pages} onChange={(e) => set("pages", e.target.value)} />
