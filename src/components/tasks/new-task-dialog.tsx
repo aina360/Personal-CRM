@@ -132,7 +132,7 @@ export function NewTaskDialog({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="task-priority">Priority</Label>
                 <Dropdown
@@ -178,7 +178,7 @@ export function NewTaskDialog({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Due date</Label>
                 <DateTimePicker value={dueDate} onChange={setDueDate} placeholder="Not set" />

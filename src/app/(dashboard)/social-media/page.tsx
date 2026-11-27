@@ -182,7 +182,7 @@ export default function SocialMediaPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-semibold">Social Media</h1>
           <p className="text-sm text-muted-foreground">
@@ -266,7 +266,7 @@ export default function SocialMediaPage() {
                 <Label htmlFor="sm-company">Company</Label>
                 <Input id="sm-company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="sm-contact">Contact person</Label>
                   <Input id="sm-contact" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} />

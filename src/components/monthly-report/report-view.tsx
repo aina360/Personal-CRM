@@ -37,9 +37,9 @@ const STATUS_VARIANT: Record<ReportStatus, "success" | "warning" | "destructive"
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <Card>
-      <CardContent className="p-4">
+      <CardContent className="p-3 sm:p-4">
         <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="mt-1 text-xl font-semibold tabular-nums">{value}</p>
+        <p className="mt-1 text-lg font-semibold tabular-nums sm:text-xl">{value}</p>
       </CardContent>
     </Card>
   );
@@ -158,11 +158,11 @@ export function MonthlyReportView() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Dropdown size="sm" className="w-28" value={year} options={years} onChange={(v) => { setYear(v); setDay(""); }} />
-        <Dropdown size="sm" className="w-36" value={month} options={MONTHS} onChange={(v) => { setMonth(v); setDay(""); }} />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <Dropdown size="sm" className="w-full sm:w-28" value={year} options={years} onChange={(v) => { setYear(v); setDay(""); }} />
+        <Dropdown size="sm" className="w-full sm:w-36" value={month} options={MONTHS} onChange={(v) => { setMonth(v); setDay(""); }} />
         <DatePicker
-          className="w-44"
+          className="w-full sm:w-44"
           placeholder="Any date"
           value={day}
           // Picking a date also moves the month and year to it.
@@ -174,12 +174,12 @@ export function MonthlyReportView() {
             }
           }}
         />
-        <Dropdown size="sm" className="w-48" value={clientId} onChange={setClientId} options={[{ value: ALL, label: "All clients" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]} />
-        <Dropdown size="sm" className="w-36" value={type} onChange={setType} options={[{ value: ALL, label: "All types" }, ...REPORT_TYPES]} />
-        <Dropdown size="sm" className="w-40" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...REPORT_STATUSES]} />
+        <Dropdown size="sm" className="w-full sm:w-48" value={clientId} onChange={setClientId} options={[{ value: ALL, label: "All clients" }, ...clients.map((c) => ({ value: c.id, label: c.name }))]} />
+        <Dropdown size="sm" className="w-full sm:w-36" value={type} onChange={setType} options={[{ value: ALL, label: "All types" }, ...REPORT_TYPES]} />
+        <Dropdown size="sm" className="w-full sm:w-40" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...REPORT_STATUSES]} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6">
         <Stat label="Content" value={visible.length} />
         <Stat label="Posted" value={posted} />
         <Stat label="Left" value={visible.length - posted} />

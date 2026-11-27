@@ -133,7 +133,7 @@ export function NewProjectTaskDialog({
             {/* Assign to and Assigned by sit together: they're the two halves of
                 one decision, and splitting them across rows made the second read
                 as an unrelated field. */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="pt-assignee">Assign to</Label>
                 <Dropdown
@@ -155,7 +155,7 @@ export function NewProjectTaskDialog({
                 />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Due date</Label>
                 <DateTimePicker value={dueDate} onChange={setDueDate} placeholder="Not set" />

@@ -408,7 +408,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           <h1 className="text-xl font-semibold">Tasks</h1>
           <HelpDialog title="Tasks — help">
@@ -429,7 +429,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
             </HelpSection>
           </HelpDialog>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           <GlobalSearchBar placeholder="Search tasks…" />
           <AnimatePresence initial={false}>
             {selectedIds.size > 0 ? (

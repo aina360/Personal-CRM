@@ -193,10 +193,10 @@ export function LeadDetailDialog({
             transition={{ duration: 0.15 }}
             className="flex flex-col gap-4"
           >
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-4">
               <SkeletonBar className="h-8" />
               <SkeletonBar className="h-8" />
-              <SkeletonBar className="col-span-2 h-8" />
+              <SkeletonBar className="sm:col-span-2 h-8" />
             </div>
             <SkeletonBar className="h-16" />
             <SkeletonBar className="h-24" />
@@ -210,7 +210,7 @@ export function LeadDetailDialog({
             transition={{ duration: 0.18, ease: "easeOut" }}
             className="flex flex-col gap-4"
           >
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-4">
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Status</span>
                 <Dropdown
@@ -231,7 +231,7 @@ export function LeadDetailDialog({
                   options={PRIORITY_OPTIONS.map((p) => ({ value: p.value, label: p.label }))}
                 />
               </div>
-              <div className="col-span-2 flex flex-col gap-1.5">
+              <div className="sm:col-span-2 flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Assigned to</span>
                 <Dropdown
                   size="sm"
@@ -244,7 +244,7 @@ export function LeadDetailDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-sm text-muted-foreground">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm text-muted-foreground">
               {lead.email && <div>Email: {lead.email}</div>}
               {lead.phone && <div>Phone: {lead.phone}</div>}
               {lead.source && <div>Source: {lead.source}</div>}
@@ -252,7 +252,7 @@ export function LeadDetailDialog({
               <div>Created by {lead.createdBy.name}</div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-border pt-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-border pt-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Lead arrive date</span>
                 <DateTimePicker
@@ -269,7 +269,7 @@ export function LeadDetailDialog({
                   placeholder="Not set"
                 />
               </div>
-              <div className="col-span-2 flex flex-col gap-1.5 sm:col-span-1">
+              <div className="sm:col-span-2 flex flex-col gap-1.5 sm:col-span-1">
                 <span className="text-xs text-muted-foreground">Meeting status</span>
                 <Dropdown
                   size="sm"

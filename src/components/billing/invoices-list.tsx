@@ -244,7 +244,7 @@ export function InvoicesList() {
 
   return (
     <div className="flex h-full flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1.5">
           <h1 className="text-xl font-semibold">Invoices</h1>
           <HelpDialog title="Invoices — help">
@@ -259,7 +259,7 @@ export function InvoicesList() {
             </HelpSection>
           </HelpDialog>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 sm:w-auto">
           <GlobalSearchBar placeholder="Search invoices…" />
           <AnimatePresence initial={false}>
             {selectedIds.size > 0 ? (
@@ -326,7 +326,7 @@ export function InvoicesList() {
                       />
                     </td>
                     <td className="px-3 py-2.5 font-medium">{row.invoiceNumber}</td>
-                    <td className="px-3 py-2.5">
+                    <td className="min-w-56 px-3 py-2.5">
                       <div>{row.clientName}</div>
                       {row.clientEmail && <div className="text-xs text-muted-foreground">{row.clientEmail}</div>}
                     </td>

@@ -236,7 +236,7 @@ export function TaskDetailDialog({
               transition={{ duration: 0.18, ease: "easeOut" }}
               className="flex flex-col gap-4"
             >
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-4">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs text-muted-foreground">Status</span>
                   <Dropdown
@@ -281,7 +281,7 @@ export function TaskDetailDialog({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <span className="text-xs text-muted-foreground">Due date</span>
                   <DateTimePicker

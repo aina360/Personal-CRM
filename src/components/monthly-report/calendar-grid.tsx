@@ -78,13 +78,13 @@ export function CalendarGrid({
             <table className="w-max min-w-full border-separate border-spacing-0 text-sm">
               <thead>
                 <tr>
-                  <th className="sticky left-0 top-0 z-30 w-64 min-w-64 border-b border-r border-border bg-card px-4 py-3 text-left font-medium text-muted-foreground">
+                  <th className="sticky left-0 top-0 z-30 w-36 min-w-36 border-b border-r border-border bg-card px-3 md:w-64 md:min-w-64 md:px-4 py-3 text-left font-medium text-muted-foreground">
                     Client
                   </th>
                   {days.map((d) => (
                     <th
                       key={d.key}
-                      className={cn("sticky top-0 z-20 w-28 min-w-28 border-b border-r border-border/60 bg-card py-2 text-center text-base font-semibold", d.key === today && "text-primary")}
+                      className={cn("sticky top-0 z-20 w-24 min-w-24 md:w-28 md:min-w-28 border-b border-r border-border/60 bg-card py-2 text-center text-base font-semibold", d.key === today && "text-primary")}
                     >
                       <span className={cn("block text-xs font-medium text-muted-foreground", d.sunday && "text-destructive")}>{d.weekday}</span>
                       {d.day}
@@ -101,8 +101,8 @@ export function CalendarGrid({
                   const paused = client.plan && client.plan.serviceStatus !== "ACTIVE";
                   return (
                     <tr key={client.id}>
-                      <th className="sticky left-0 z-10 w-64 max-w-64 border-b border-r border-border/60 bg-card px-4 py-3 text-left align-top font-normal">
-                        <p className="truncate text-base font-semibold">{client.name}</p>
+                      <th className="sticky left-0 z-10 w-36 max-w-36 border-b border-r border-border/60 bg-card px-3 py-3 md:w-64 md:max-w-64 md:px-4 text-left align-top font-normal">
+                        <p className="truncate text-sm font-semibold md:text-base">{client.name}</p>
                         {groups.length > 0 ? (
                           <p className="text-muted-foreground">
                             <span className="font-medium text-foreground">

@@ -301,3 +301,21 @@ button:disabled,
     animation-duration: 1ms !important;
   }
 }
+
+/* ---------- Phones ---------- */
+@media (max-width: 767px) {
+  /* iOS Safari zooms the whole page when a focused field is under 16px. */
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+
+  /* A wide table keeps readable columns and scrolls inside its own wrapper,
+     instead of squeezing every column into the screen width. */
+  main .overflow-x-auto > table,
+  main .overflow-auto > table,
+  [data-slot="dialog-content"] .overflow-x-auto > table {
+    min-width: 40rem;
+  }
+}

@@ -73,6 +73,16 @@ const fromEntry = (e: ReportEntry): Form => ({
   posts: e.posts.map((p) => ({ ...p })),
 });
 
+/** One field of a platform line. Its label shows only in the card layout; desktop has a shared header row. */
+function Cell({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={`flex min-w-0 flex-col gap-1 ${className ?? ""}`}>
+      <span className="text-xs text-muted-foreground lg:hidden">{label}</span>
+      {children}
+    </div>
+  );
+}
+
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={`flex min-w-0 flex-col gap-1.5 ${className ?? ""}`}>
@@ -170,11 +180,12 @@ export function EntryDialog({
 
               <div className="flex min-w-0 flex-col gap-2">
                 <p className="text-sm font-medium">
-                  Posts <span className="font-normal text-muted-foreground">- one line per platform and type, slide sideways for all fields</span>
+                  Posts <span className="font-normal text-muted-foreground">- one line per platform and type</span>
                 </p>
+                {/* A card per line on phones and tablets; one wide, sideways-scrolling row per line on desktop. */}
                 <div className="overflow-x-auto pb-2">
-                  <div className="flex w-max flex-col gap-2">
-                    <div className="flex gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-col gap-2 lg:w-max">
+                    <div className="hidden gap-2 text-xs text-muted-foreground lg:flex">
                       <span className="w-36">Platform</span>
                       <span className="w-32">Type</span>
                       <span className="w-32">Status</span>
@@ -186,28 +197,39 @@ export function EntryDialog({
                       ))}
                     </div>
                     {form.posts.map((p, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <Dropdown className="w-36" value={p.platform} disabled={readOnly} options={[...REPORT_PLATFORMS]} onChange={(v) => setLine(i, { platform: v as PostLine["platform"] })} />
-                        <Dropdown className="w-32" value={p.type} disabled={readOnly} options={[...REPORT_TYPES]} onChange={(v) => setLine(i, { type: v as PostLine["type"] })} />
-                        <Dropdown className="w-32" value={p.status} disabled={readOnly} options={[...REPORT_STATUSES]} onChange={(v) => setLine(i, { status: v as PostLine["status"] })} />
-                        <Input className="w-64" type="url" aria-label="Post link" placeholder="https://..." value={p.postLink ?? ""} onChange={(e) => setLine(i, { postLink: e.target.value || null })} />
+                      <div key={i} className="grid grid-cols-2 gap-2 rounded-md border border-border p-3 sm:grid-cols-3 lg:flex lg:items-center lg:border-0 lg:p-0">
+                        <Cell label="Platform" className="lg:w-36">
+                          <Dropdown value={p.platform} disabled={readOnly} options={[...REPORT_PLATFORMS]} onChange={(v) => setLine(i, { platform: v as PostLine["platform"] })} />
+                        </Cell>
+                        <Cell label="Type" className="lg:w-32">
+                          <Dropdown value={p.type} disabled={readOnly} options={[...REPORT_TYPES]} onChange={(v) => setLine(i, { type: v as PostLine["type"] })} />
+                        </Cell>
+                        <Cell label="Status" className="lg:w-32">
+                          <Dropdown value={p.status} disabled={readOnly} options={[...REPORT_STATUSES]} onChange={(v) => setLine(i, { status: v as PostLine["status"] })} />
+                        </Cell>
+                        <Cell label="Post link" className="col-span-2 sm:col-span-3 lg:w-64">
+                          <Input type="url" aria-label="Post link" placeholder="https://..." value={p.postLink ?? ""} onChange={(e) => setLine(i, { postLink: e.target.value || null })} />
+                        </Cell>
                         {POST_METRICS.map((m) => (
-                          <Input
-                            key={m.key}
-                            className="w-24"
-                            type="number"
-                            min={0}
-                            aria-label={m.label}
-                            value={p[m.key]}
-                            // Selecting on focus means typing replaces the placeholder 0 instead of appending to it.
-                            onFocus={(e) => e.target.select()}
-                            onChange={(e) => setLine(i, { [m.key]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
-                          />
+                          <Cell key={m.key} label={m.label} className="lg:w-24">
+                            <Input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              aria-label={m.label}
+                              value={p[m.key]}
+                              // Selecting on focus means typing replaces the placeholder 0 instead of appending to it.
+                              onFocus={(e) => e.target.select()}
+                              onChange={(e) => setLine(i, { [m.key]: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                            />
+                          </Cell>
                         ))}
                         {!readOnly && (
-                          <Button type="button" size="icon" variant="ghost" aria-label="Remove platform" disabled={form.posts.length === 1} onClick={() => set("posts", form.posts.filter((_, j) => j !== i))}>
-                            <IconX className="h-4 w-4" />
-                          </Button>
+                          <div className="flex items-end justify-end lg:items-center">
+                            <Button type="button" size="icon" variant="ghost" aria-label="Remove platform" disabled={form.posts.length === 1} onClick={() => set("posts", form.posts.filter((_, j) => j !== i))}>
+                              <IconX className="h-4 w-4" />
+                            </Button>
+                          </div>
                         )}
                       </div>
                     ))}
@@ -232,7 +254,7 @@ export function EntryDialog({
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 sm:grid-cols-4">
                 <Field label="Edit due date">
                   <DatePicker value={form.editDueDate} onChange={(v) => set("editDueDate", v)} />
                 </Field>

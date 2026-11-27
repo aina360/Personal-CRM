@@ -138,7 +138,7 @@ export function LeavePolicyCard({
 
         {editing && form ? (
           <div className="flex flex-col gap-3">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="paid-yearly">Paid — yearly</Label>
                 <Input
@@ -208,7 +208,7 @@ export function LeavePolicyCard({
             />
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-2 text-sm">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-sm">
             <div className="rounded-md border border-border px-3 py-2">
               <p className="text-xs text-muted-foreground">Paid — yearly</p>
               <p className="font-medium">{allowanceLabel(policy.paidYearlyAllowance, "year")}</p>

@@ -125,7 +125,7 @@ export function NewLeadDialog({
             <Label htmlFor="lead-name">Name</Label>
             <Input id="lead-name" value={name} onChange={(e) => setName(e.target.value)} required />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="lead-company">Company</Label>
               <Input id="lead-company" value={company} onChange={(e) => setCompany(e.target.value)} />
@@ -135,7 +135,7 @@ export function NewLeadDialog({
               <Input id="lead-source" value={source} onChange={(e) => setSource(e.target.value)} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="lead-email">Email</Label>
               <Input id="lead-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -149,7 +149,7 @@ export function NewLeadDialog({
             <Label htmlFor="lead-product">Product</Label>
             <Input id="lead-product" value={product} onChange={(e) => setProduct(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="lead-priority">Priority</Label>
               <Dropdown
@@ -170,7 +170,7 @@ export function NewLeadDialog({
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label>Lead arrive date</Label>
               <DateTimePicker value={leadArriveDate} onChange={setLeadArriveDate} placeholder="Not set" />

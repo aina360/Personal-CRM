@@ -206,7 +206,7 @@ export default function AuditLogsPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h1 className="text-xl font-semibold">System Logs</h1>
           <HelpDialog title="System Logs — help">

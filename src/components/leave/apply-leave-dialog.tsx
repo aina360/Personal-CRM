@@ -73,7 +73,7 @@ export function ApplyLeaveDialog({
               <Label>Leave type</Label>
               <Dropdown value={category} onChange={setCategory} options={CATEGORY_OPTIONS} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Start date</Label>
                 <DatePicker

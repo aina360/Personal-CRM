@@ -424,7 +424,7 @@ export function useDashboardActivity(isAdmin = false) {
           switching module/period never changes the panel's own size at all —
           nothing to animate. Scrollbar is hidden globally (globals.css) while
           staying scrollable, so a fuller list just scrolls inside this box. */}
-      <div className="h-72 overflow-y-auto">
+      <div className="h-72 overflow-auto">
       {loading ? (
         <div className="p-4">
           <SkeletonList rows={4} />

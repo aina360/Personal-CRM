@@ -132,7 +132,7 @@ export function NewProjectDialog({
                 onChange={(e) => setDescription(e.target.value)}
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {isAdmin && (
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="project-department">Department</Label>
@@ -168,7 +168,7 @@ export function NewProjectDialog({
                 emptyLabel="No one to assign."
               />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label>Start date</Label>
                 <DateTimePicker value={startDate} onChange={setStartDate} placeholder="Not set" />

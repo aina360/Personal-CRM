@@ -546,7 +546,7 @@ function EditClientDialog({
               <Label htmlFor="edit-sm-company">Company</Label>
               <Input id="edit-sm-company" value={companyName} onChange={(e) => setCompanyName(e.target.value)} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="edit-sm-contact">Contact person</Label>
                 <Input id="edit-sm-contact" value={contactPerson} onChange={(e) => setContactPerson(e.target.value)} />
@@ -1182,7 +1182,7 @@ const AdsTab = forwardRef<
                 <Label>Platforms</Label>
                 <PlatformMultiSelect options={credentialedPlatforms} value={platforms} onChange={setPlatforms} />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="flex flex-col gap-1.5">
                   <Label htmlFor="ad-budget">Budget (₹)</Label>
                   <Input id="ad-budget" type="number" min="0" value={budget} onChange={(e) => setBudget(e.target.value)} />
