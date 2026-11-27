@@ -57,6 +57,8 @@ enum ManagedModule {
   /// department of its own to scope to, so this is flat ("all" or nothing),
   /// same as FORMS/BIRTHDAYS, not department-scoped like LEADS/TASKS.
   CALLS
+  /// Client Monthly Report: date-wise content entries per Social Media client.
+  MONTHLY_REPORT
 }
 
 /// A personal note. Visibility is its own fixed 3-tier floor (Admin/Super
@@ -90,7 +92,7 @@ model Note {
   /// Soft delete for the Trash module — see Lead.deletedAt for the full reasoning.
   deletedAt   DateTime?
   deletedById String?
-  deletedBy   User?       @relation("NoteDeletedBy", fields: [deletedById], references: [id])
+  deletedBy   User?     @relation("NoteDeletedBy", fields: [deletedById], references: [id])
 
   @@index([authorId])
   @@index([departmentId])
@@ -278,6 +280,8 @@ model User {
   formsDeleted          Form[]                 @relation("FormDeletedBy")
   clientTeamRoles       ClientTeamMember[]     @relation("ClientTeamMemberUser")
   birthdayGifts         BirthdayGift[]         @relation("BirthdayGiftFor")
+  reportEntriesCreated  ClientReportEntry[]    @relation("ClientReportCreatedBy")
+  reportEntriesUpdated  ClientReportEntry[]    @relation("ClientReportUpdatedBy")
   birthdayGiftReminders BirthdayGiftReminder[]
   birthdayWishesSent    BirthdayWishSent[]
   attendance            Attendance[]           @relation("AttendanceUser")
@@ -1240,13 +1244,13 @@ model LeavePolicy {
   /// Paid leave days allowed per calendar year, pooled across every
   /// LeaveCategory except UNPAID (Casual/Sick/Earned/Other share this one
   /// number, same as the constant it replaces).
-  paidYearlyAllowance Int @default(12)
+  paidYearlyAllowance    Int  @default(12)
   /// Paid leave days allowed from that same pool in any single calendar
   /// month. Null = no monthly cap, only the yearly one applies.
-  paidMonthlyAllowance Int?
+  paidMonthlyAllowance   Int?
   /// Unpaid leave days allowed per calendar year. Null = unlimited — the
   /// only behavior that existed before this model did.
-  unpaidYearlyAllowance Int?
+  unpaidYearlyAllowance  Int?
   /// Unpaid leave days allowed in any single calendar month. Null = no
   /// monthly cap.
   unpaidMonthlyAllowance Int?
@@ -1704,6 +1708,8 @@ model SocialClient {
   activities       SocialClientActivity[]
   calendarSlots    SocialContentCalendarSlot[]
   folders          SocialClientFolder[]
+  contentPlan      ClientContentPlan?
+  reportEntries    ClientReportEntry[]
 
   /// Soft delete for the Trash module — see Lead.deletedAt for the full reasoning.
   deletedAt   DateTime?
@@ -2097,7 +2103,7 @@ model LeaveRequest {
   /// Soft delete for the Trash module — see Lead.deletedAt for the full reasoning.
   deletedAt   DateTime?
   deletedById String?
-  deletedBy   User?              @relation("LeaveRequestDeletedBy", fields: [deletedById], references: [id])
+  deletedBy   User?     @relation("LeaveRequestDeletedBy", fields: [deletedById], references: [id])
 
   @@index([userId, startDate])
   @@index([status])
@@ -2158,9 +2164,9 @@ model Expense {
   updatedAt DateTime @updatedAt
 
   /// Soft delete for the Trash module — see Lead.deletedAt for the full reasoning.
-  deletedAt        DateTime?
-  deletedById      String?
-  deletedBy        User?     @relation("ExpenseDeletedBy", fields: [deletedById], references: [id])
+  deletedAt   DateTime?
+  deletedById String?
+  deletedBy   User?     @relation("ExpenseDeletedBy", fields: [deletedById], references: [id])
 
   @@index([userId, expenseDate])
   @@index([status])
@@ -2431,28 +2437,28 @@ model FormViewerDepartment {
 }
 
 model FormField {
-  id          String        @id @default(cuid())
-  formId      String
-  form        Form          @relation(fields: [formId], references: [id], onDelete: Cascade)
-  type        FormFieldType
-  label       String
-  placeholder String?
-  helpText    String?       @db.Text
-  required    Boolean       @default(false)
+  id             String        @id @default(cuid())
+  formId         String
+  form           Form          @relation(fields: [formId], references: [id], onDelete: Cascade)
+  type           FormFieldType
+  label          String
+  placeholder    String?
+  helpText       String?       @db.Text
+  required       Boolean       @default(false)
   /// Display order within the form — the builder's drag-and-drop reorders this.
-  order       Int
+  order          Int
   /// Pipe-separated choices for DROPDOWN/RADIO/CHECKBOX, e.g. "Red|Green|Blue".
-  options     String?       @db.Text
+  options        String?       @db.Text
   /// Character-length bounds, for text-like field types.
-  minLength   Int?
-  maxLength   Int?
+  minLength      Int?
+  maxLength      Int?
   /// Value bounds, for NUMBER fields.
-  minValue    Int?
-  maxValue    Int?
+  minValue       Int?
+  maxValue       Int?
   /// Regex source (no flags) a text-like answer must match, e.g. an EMAIL/PHONE shape.
-  pattern     String?       @db.VarChar(500)
+  pattern        String?       @db.VarChar(500)
   /// CURRENCY only — the symbol shown before the amount, e.g. "$" or "₹". Null falls back to "₹" at render time.
-  currencySymbol String?    @db.VarChar(10)
+  currencySymbol String?       @db.VarChar(10)
 
   /// Conditional logic — this field (and its validation/requiredness) is
   /// only in play when the field `conditionFieldId` points at currently
@@ -4249,3 +4255,92 @@ model CcFileBlob {
 }
 
 // <<< MFD COMMAND CENTRE
+
+// ---------- Client Monthly Report ----------
+
+enum ClientReportType {
+  POST
+  CAROUSEL
+  REEL
+  STORY
+}
+
+enum ClientReportStatus {
+  IDEA
+  EDITING
+  EDITED
+  CHANGES
+  IN_REVIEW
+  APPROVED
+  SCHEDULED
+  POSTED
+  LEFT
+}
+
+enum ClientServiceStatus {
+  ACTIVE
+  PAUSED
+  STOPPED
+}
+
+/// A client's standing content plan: the weekly pattern a month is generated from.
+model ClientContentPlan {
+  id                String              @id @default(cuid())
+  clientId          String              @unique
+  client            SocialClient        @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  startDate         DateTime?           @db.Date
+  /// { "0".."6" (JS getDay, 0=Sunday): ClientReportType[] }
+  weeklyPattern     Json?
+  /// "HH:mm", 24-hour.
+  postingTime       String?             @db.VarChar(5)
+  /// Comma-separated SocialPlatform values, same shape as SocialContentItem.platforms.
+  platforms         String?
+  editDueDaysBefore Int                 @default(1)
+  serviceStatus     ClientServiceStatus @default(ACTIVE)
+  updatedAt         DateTime            @updatedAt
+}
+
+/// One piece of content on one date. Each platform it goes to is a ClientReportPost line.
+model ClientReportEntry {
+  id          String             @id @default(cuid())
+  clientId    String
+  client      SocialClient       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  date        DateTime           @db.Date
+  title       String
+  script      String?            @db.Text
+  caption     String?            @db.Text
+  pages       Int?
+  editDueDate DateTime?          @db.Date
+  postedOn    DateTime?          @db.Date
+  postingTime String?            @db.VarChar(5)
+  videoLink   String?            @db.Text
+  notes       String?            @db.Text
+  createdById String
+  createdBy   User               @relation("ClientReportCreatedBy", fields: [createdById], references: [id])
+  updatedById String?
+  updatedBy   User?              @relation("ClientReportUpdatedBy", fields: [updatedById], references: [id])
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  posts       ClientReportPost[]
+
+  @@index([date])
+  @@index([clientId, date])
+}
+
+model ClientReportPost {
+  id        String             @id @default(cuid())
+  entryId   String
+  entry     ClientReportEntry  @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  platform  SocialPlatform
+  type      ClientReportType
+  status    ClientReportStatus @default(IDEA)
+  postLink  String?            @db.Text
+  views     Int                @default(0)
+  reach     Int                @default(0)
+  likes     Int                @default(0)
+  followers Int                @default(0)
+  leads     Int                @default(0)
+  position  Int                @default(0)
+
+  @@index([entryId])
+}

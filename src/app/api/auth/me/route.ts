@@ -47,6 +47,8 @@ export async function GET() {
         return restrictToSocialMedia && isSocialMediaLead(user, membership);
       case "/consulting":
         return hasCommandCentre;
+      case "/monthly-report":
+        return isAdmin(user) || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT");
       default:
         return false;
     }

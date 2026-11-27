@@ -22,6 +22,7 @@ export const MANAGED_MODULES: ManagedModule[] = [
   "NOTES",
   "FORMS",
   "CALLS",
+  "MONTHLY_REPORT",
 ];
 
 export const MODULE_LABEL: Record<ManagedModule, string> = {
@@ -38,6 +39,7 @@ export const MODULE_LABEL: Record<ManagedModule, string> = {
   NOTES: "Notes",
   FORMS: "Forms",
   CALLS: "Calls",
+  MONTHLY_REPORT: "Client Monthly Report",
 };
 
 /** The four independent actions a module grant can carry. */

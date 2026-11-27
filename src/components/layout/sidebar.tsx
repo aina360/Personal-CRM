@@ -131,6 +131,8 @@ const clientsNavItem: NavItem = { href: "/clients", label: "Clients", icon: Icon
  * Department Admin, or a Permission Manager grant), so it shouldn't render
  * under that heading for someone who is none of those.
  */
+const monthlyReportNavItem: NavItem = { href: "/monthly-report", label: "Client Monthly Report", icon: IconCalendar, group: "workspace" };
+
 const teamNavItem: NavItem = { href: "/social-media/team", label: "Social Media Team", icon: IconUsers, group: "workspace" };
 
 /** Modules a Social Media team member (regular or lead) never sees, even if an admin hasn't globally hidden them. */
@@ -213,6 +215,7 @@ const BLOCKABLE_HREF_MODULE: Partial<Record<string, ManagedModule>> = {
   "/messages": "MESSAGES",
   "/clients": "CLIENTS",
   "/expenses": "EXPENSES",
+  "/monthly-report": "MONTHLY_REPORT",
   "/notes": "NOTES",
 };
 
@@ -818,6 +821,13 @@ export function Sidebar({
   ) {
     const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
     visibleMainNav.splice(leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1, 0, clientsNavItem);
+  }
+
+  // Client Monthly Report: admins, Social Media team members, and anyone
+  // granted it in the Permission Manager.
+  if (isAdmin || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT")) {
+    const projectsIndex = visibleMainNav.findIndex((item) => item.href === "/projects");
+    visibleMainNav.splice(projectsIndex === -1 ? visibleMainNav.length : projectsIndex + 1, 0, monthlyReportNavItem);
   }
 
   // A Permission Manager "block" hides a module's nav link for this one

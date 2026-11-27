@@ -39,6 +39,7 @@ export const GRANTED_LANDING_PAGE_MODULES: { href: string; label: string }[] = [
   { href: "/crm/team", label: "CRM Team" },
   { href: "/social-media/team", label: "Social Media Team" },
   { href: "/consulting", label: "MFD Command Centre" },
+  { href: "/monthly-report", label: "Client Monthly Report" },
 ];
 
 /**
