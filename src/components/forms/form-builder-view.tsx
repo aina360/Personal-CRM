@@ -55,6 +55,7 @@ import {
   IconTextBox,
   IconTrash,
   IconUpload,
+  IconUsers,
   IconWallet,
   type IconProps,
 } from "@/components/icons";
@@ -80,6 +81,7 @@ const FIELD_TYPE_ICON: Record<FormFieldType, (props: IconProps) => React.JSX.Ele
   SECTION_HEADING: IconHeading,
   PAGE_BREAK: IconPageBreak,
   REGEX: IconCode,
+  PEOPLE: IconUsers,
 };
 
 interface FieldRow {
@@ -182,6 +184,12 @@ function FieldSettings({ field, allFields, onChange }: { field: FieldRow; allFie
   // min/max plus the Required toggle into one line instead of three.
   return (
     <div className="grid grid-cols-1 items-start gap-3 border-t border-border/60 bg-muted/20 px-4 py-3 sm:grid-cols-2">
+      {field.type === "PEOPLE" && (
+        <p className="text-xs text-muted-foreground sm:col-span-2">
+          Visitors enter a name with photos or a link, and press &quot;Add another&quot; for each extra person. The placeholder
+          below is shown in the name box.
+        </p>
+      )}
       {!meta.isLayoutOnly && (
         <div className="flex flex-col gap-1.5">
           <Label className="text-xs">Placeholder</Label>

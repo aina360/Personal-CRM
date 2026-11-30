@@ -66,6 +66,8 @@ interface Analytics {
 interface AttachmentDetail {
   id: string;
   fileName: string;
+  /** The person a PEOPLE field's file belongs to. */
+  caption: string | null;
   createdAt: string;
   field: { id: string; label: string };
 }
@@ -86,7 +88,9 @@ interface LeadDraft {
 }
 
 /** Best-effort guess at name/email/phone/company from a submission's answers, for the Convert to Lead dialog to pre-fill — the admin reviews and can fix any of it before the Lead is actually created. */
-function guessLeadDraft(answers: AnswerDetail[]): LeadDraft {
+function guessLeadDraft(all: AnswerDetail[]): LeadDraft {
+  // A team/founders list is never the submitter's own details, whatever the field is titled.
+  const answers = all.filter((a) => a.field.type !== "PEOPLE");
   const byType = (type: string) => answers.find((a) => a.field.type === type)?.value ?? "";
   const byLabel = (needle: string) => answers.find((a) => a.field.label.toLowerCase().includes(needle))?.value ?? "";
   const nameAnswer = byLabel("name") || answers.find((a) => a.field.type === "SHORT_TEXT")?.value || "";
@@ -238,7 +242,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
   function startEdit() {
     if (!detail) return;
     const answers: Record<string, string> = {};
-    for (const a of detail.answers) answers[a.field.id] = a.value;
+    for (const a of detail.answers) if (a.field.type !== "PEOPLE") answers[a.field.id] = a.value;
     setEditAnswers(answers);
     setEditMode(true);
   }
@@ -498,7 +502,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
               <>
                 {detail.answers.map((a) => {
                   const field = form?.fields.find((f) => f.id === a.field.id);
-                  if (!field) return null;
+                  if (!field || a.field.type === "PEOPLE") return null;
                   return (
                     <div key={a.id} className="flex flex-col gap-1">
                       <Label className="text-xs">
@@ -563,7 +567,10 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
                                   fileName={a.fileName}
                                   src={`/api/forms/${formId}/submissions/${detail.id}/attachments/${a.id}?mode=view`}
                                 />
-                                <span className="truncate">{a.fileName}</span>
+                                <span className="truncate">
+                                  {a.caption && <span className="font-medium">{a.caption}: </span>}
+                                  {a.fileName}
+                                </span>
                               </span>
                               <span className="flex shrink-0 items-center gap-1">
                                 <Tooltip label="View">

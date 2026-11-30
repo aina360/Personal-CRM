@@ -17,6 +17,7 @@ export const FORM_FIELD_TYPES = [
   "SECTION_HEADING",
   "PAGE_BREAK",
   "REGEX",
+  "PEOPLE",
 ] as const;
 
 export type FormFieldType = (typeof FORM_FIELD_TYPES)[number];
@@ -26,7 +27,7 @@ export interface FieldTypeMeta {
   label: string;
   /** DROPDOWN / RADIO / CHECKBOX — has a pipe-separated choice list. */
   hasOptions: boolean;
-  /** FILE_SINGLE / FILE_MULTI — collects one or more attachments. */
+  /** FILE_SINGLE / FILE_MULTI / PEOPLE — collects one or more attachments. */
   isFile: boolean;
   /** SECTION_HEADING — a layout divider, not a question; never has an answer. */
   isLayoutOnly: boolean;
@@ -62,6 +63,9 @@ export const FIELD_TYPE_META: Record<FormFieldType, FieldTypeMeta> = {
   SECTION_HEADING: { type: "SECTION_HEADING", label: "Heading", hasOptions: false, isFile: false, isLayoutOnly: true, isSensitive: false, hasCustomPattern: false, validation: "none" },
   PAGE_BREAK: { type: "PAGE_BREAK", label: "Page Break", hasOptions: false, isFile: false, isLayoutOnly: true, isSensitive: false, hasCustomPattern: false, validation: "none" },
   REGEX: { type: "REGEX", label: "Regex", hasOptions: false, isFile: false, isLayoutOnly: false, isSensitive: false, hasCustomPattern: true, validation: "length" },
+  // The label doubles as a new field's default title, and deliberately avoids
+  // the word "name" so it is never mistaken for the submitter's own name.
+  PEOPLE: { type: "PEOPLE", label: "Team & Founders", hasOptions: false, isFile: true, isLayoutOnly: false, isSensitive: false, hasCustomPattern: false, validation: "none" },
 };
 
 export const FIELD_PALETTE: FormFieldType[] = [
@@ -81,6 +85,7 @@ export const FIELD_PALETTE: FormFieldType[] = [
   "CHECKBOX",
   "FILE_SINGLE",
   "FILE_MULTI",
+  "PEOPLE",
   "SECTION_HEADING",
   "PAGE_BREAK",
 ];
@@ -296,4 +301,64 @@ export function splitIntoPages<T extends { type: FormFieldType }>(fields: T[]): 
   }
   const nonEmpty = pages.filter((p) => p.length > 0);
   return nonEmpty.length ? nonEmpty : [[]];
+}
+
+// ---------- PEOPLE fields: a repeatable "name + photos or link" block ----------
+
+export const MAX_PEOPLE_PER_FIELD = 20;
+export const MAX_PERSON_NAME_LENGTH = 120;
+export const MAX_PERSON_LINK_LENGTH = 500;
+
+export interface PickedFile {
+  fileName: string;
+  dataUrl: string;
+}
+
+export interface PersonEntry {
+  name: string;
+  link: string;
+  files: PickedFile[];
+}
+
+export function isPickedFile(v: unknown): v is PickedFile {
+  return !!v && typeof v === "object" && typeof (v as PickedFile).fileName === "string" && typeof (v as PickedFile).dataUrl === "string";
+}
+
+/**
+ * The people a visitor actually filled in, from an untrusted answer. Blank rows
+ * (the one the form starts with, or an unused "Add another") are dropped.
+ * Names lose line breaks and "|", which separate entries and values once stored.
+ */
+export function filledPeople(raw: unknown): PersonEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((row): PersonEntry => {
+      const r = (row && typeof row === "object" ? row : {}) as Record<string, unknown>;
+      return {
+        name: typeof r.name === "string" ? r.name.replace(/[\r\n|]+/g, " ").trim() : "",
+        link: typeof r.link === "string" ? r.link.trim() : "",
+        files: Array.isArray(r.files) ? r.files.filter(isPickedFile) : [],
+      };
+    })
+    .filter((p) => p.name || p.link || p.files.length > 0);
+}
+
+/** The first thing wrong with a PEOPLE answer, or null. Expects the output of filledPeople. */
+export function peopleProblem(field: { label: string; required: boolean }, people: PersonEntry[]): string | null {
+  if (people.length === 0) return field.required ? `"${field.label}" is required` : null;
+  if (people.length > MAX_PEOPLE_PER_FIELD) return `"${field.label}" allows up to ${MAX_PEOPLE_PER_FIELD} people`;
+  for (const p of people) {
+    if (!p.name) return `"${field.label}": add a name for every photo or link`;
+    if (p.name.length > MAX_PERSON_NAME_LENGTH) return `"${field.label}": a name is too long`;
+    if (!p.link && p.files.length === 0) return `"${field.label}": add a photo or a link for ${p.name}`;
+    if (p.link && (p.link.length > MAX_PERSON_LINK_LENGTH || !/^https?:\/\/\S+$/i.test(p.link))) {
+      return `"${field.label}": the link for ${p.name} must start with http:// or https://`;
+    }
+  }
+  return null;
+}
+
+/** One person as one line of the stored answer, e.g. "1. Asha Shah: asha.jpg, https://…". */
+export function describePerson(index: number, person: { name: string; link: string }, fileNames: string[]): string {
+  return `${index + 1}. ${person.name}: ${[...fileNames, person.link].filter(Boolean).join(", ")}`;
 }

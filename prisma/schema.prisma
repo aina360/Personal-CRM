@@ -2379,6 +2379,10 @@ enum FormFieldType {
   /// the admin in the builder, not auto-applied from DEFAULT_FIELD_PATTERNS
   /// like EMAIL/PHONE/LINK — for a custom format no built-in type covers.
   REGEX
+  /// A repeatable "name + photos or link" block (team members, founders). The
+  /// visitor adds as many people as needed; the answer is one line per person
+  /// and each photo is a FormAttachment captioned with that person's name.
+  PEOPLE
 }
 
 /// A form an admin built with the drag-and-drop builder (src/app/(dashboard)/forms).
@@ -2525,6 +2529,8 @@ model FormAttachment {
   field        FormField      @relation(fields: [fieldId], references: [id], onDelete: Cascade)
   fileName     String
   data         String         @db.LongText
+  /// Whom the file belongs to, for a PEOPLE field. Null for ordinary file fields.
+  caption      String?        @db.VarChar(200)
 
   createdAt DateTime @default(now())
 

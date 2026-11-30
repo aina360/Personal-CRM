@@ -14,13 +14,22 @@ import { useToast } from "@/components/providers/toast-provider";
 import { AttachmentPreview } from "@/components/forms/attachment-preview";
 import { Tooltip } from "@/components/ui/tooltip";
 import { MAX_DATA_URL_ATTACHMENT_BYTES as MAX_ATTACHMENT_BYTES, MAX_DATA_URL_FILES_PER_FIELD as MAX_FILES_PER_FIELD } from "@/lib/uploads";
-import { isFieldVisible, parseFieldOptions, splitIntoPages, validateFieldValue, type FormFieldType } from "@/lib/form-fields";
+import {
+  filledPeople,
+  isFieldVisible,
+  MAX_PEOPLE_PER_FIELD,
+  MAX_PERSON_LINK_LENGTH,
+  MAX_PERSON_NAME_LENGTH,
+  parseFieldOptions,
+  peopleProblem,
+  splitIntoPages,
+  validateFieldValue,
+  type FormFieldType,
+  type PersonEntry,
+  type PickedFile,
+} from "@/lib/form-fields";
+import { PeopleInput } from "@/components/forms/people-input";
 import { IconChevronLeft, IconChevronRight, IconHelpCircle, IconX } from "@/components/icons";
-
-interface PickedFile {
-  fileName: string;
-  dataUrl: string;
-}
 
 interface FieldDef {
   id: string;
@@ -60,27 +69,31 @@ function readAsDataUrl(file: File): Promise<string> {
   });
 }
 
-type AnswerValue = string | string[] | PickedFile[];
+type AnswerValue = string | string[] | PickedFile[] | PersonEntry[];
 
 /** An answer in the same single-string shape conditional logic compares against — pipe-joined for a CHECKBOX, "1"/"" for a file field's presence, as-is for everything else. */
 function answerAsString(value: AnswerValue | undefined): string {
   if (value === undefined) return "";
   if (typeof value === "string") return value;
   if (value.length === 0) return "";
-  return typeof value[0] === "string" ? (value as string[]).join("|") : "1";
+  if (typeof value[0] === "string") return (value as string[]).join("|");
+  // A PEOPLE answer counts only once a row has something in it.
+  if ("name" in value[0]) return filledPeople(value).length > 0 ? "1" : "";
+  return "1";
 }
 
 function FileInput({
-  field,
+  multiple,
   files,
   onChange,
+  chooseLabel = multiple ? "Choose File(s)" : "Choose File",
 }: {
-  field: FieldDef;
+  multiple: boolean;
   files: PickedFile[];
   onChange: (files: PickedFile[]) => void;
+  chooseLabel?: string;
 }) {
   const toast = useToast();
-  const multiple = field.type === "FILE_MULTI";
 
   async function onPick(list: FileList | null) {
     if (!list || list.length === 0) return;
@@ -104,7 +117,7 @@ function FileInput({
     <div className="flex flex-col gap-1.5">
       {files.length === 0 ? (
         <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-primary/5">
-          {multiple ? "Choose File(s)" : "Choose File"}
+          {chooseLabel}
           <input type="file" multiple={multiple} className="hidden" onChange={(e) => onPick(e.target.files)} />
         </label>
       ) : (
@@ -126,7 +139,7 @@ function FileInput({
           ))}
           {multiple && files.length < MAX_FILES_PER_FIELD && (
             <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-primary/5">
-              Add more
+              Add more files
               <input type="file" multiple className="hidden" onChange={(e) => onPick(e.target.files)} />
             </label>
           )}
@@ -146,7 +159,16 @@ function lengthConstraints(field: FieldDef) {
   };
 }
 
-function FieldInput({ field, value, onChange }: { field: FieldDef; value: AnswerValue | undefined; onChange: (v: AnswerValue) => void }) {
+function FieldInput({
+  field,
+  value,
+  onChange,
+}: {
+  field: FieldDef;
+  value: AnswerValue | undefined;
+  /** Takes a new value, or a function of the latest one for updates that finish later (a file being read). */
+  onChange: (v: AnswerValue | ((previous: AnswerValue | undefined) => AnswerValue)) => void;
+}) {
   switch (field.type) {
     case "LONG_TEXT":
       return (
@@ -281,8 +303,21 @@ function FieldInput({ field, value, onChange }: { field: FieldDef; value: Answer
     case "FILE_SINGLE":
     case "FILE_MULTI": {
       const files = Array.isArray(value) ? (value as PickedFile[]) : [];
-      return <FileInput field={field} files={files} onChange={onChange} />;
+      return <FileInput multiple={field.type === "FILE_MULTI"} files={files} onChange={onChange} />;
     }
+    case "PEOPLE":
+      return (
+        <PeopleInput
+          label={field.label}
+          namePlaceholder={field.placeholder}
+          people={Array.isArray(value) ? (value as PersonEntry[]) : []}
+          maxPeople={MAX_PEOPLE_PER_FIELD}
+          maxNameLength={MAX_PERSON_NAME_LENGTH}
+          maxLinkLength={MAX_PERSON_LINK_LENGTH}
+          onChange={(update) => onChange((previous) => update(Array.isArray(previous) ? (previous as PersonEntry[]) : []))}
+          renderFiles={(files, setFiles) => <FileInput multiple files={files} onChange={setFiles} chooseLabel="Upload photo(s)" />}
+        />
+      );
     default:
       return (
         <Input value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} required={field.required} placeholder={field.placeholder ?? undefined} {...lengthConstraints(field)} />
@@ -329,8 +364,8 @@ export default function PublicFormPage() {
     }
   }, [form, params.slug]);
 
-  function setAnswer(fieldId: string, value: AnswerValue) {
-    setAnswers((a) => ({ ...a, [fieldId]: value }));
+  function setAnswer(fieldId: string, value: AnswerValue | ((previous: AnswerValue | undefined) => AnswerValue)) {
+    setAnswers((a) => ({ ...a, [fieldId]: typeof value === "function" ? value(a[fieldId]) : value }));
   }
 
   const pages = form && form !== "not-found" ? splitIntoPages(form.fields) : [];
@@ -347,6 +382,12 @@ export default function PublicFormPage() {
 
     for (const field of visibleFields) {
       const value = answers[field.id];
+      // The browser can't check a PEOPLE block's rules itself, so do it here before leaving the page.
+      if (field.type === "PEOPLE") {
+        const issue = peopleProblem(field, filledPeople(value));
+        if (issue) return toast.error(onLastPage ? "Couldn't submit the form" : "Can't continue", issue);
+        continue;
+      }
       if (typeof value !== "string" || !value.trim()) continue;
       const problem = validateFieldValue(field, value.trim());
       if (problem) return toast.error(onLastPage ? "Couldn't submit the form" : "Can't continue", problem);
@@ -366,7 +407,9 @@ export default function PublicFormPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast.error("Couldn't submit the form", data.error);
+        // 413 comes from the web server, before the app sees the request, so it carries no message of its own.
+        const tooLarge = res.status === 413 ? "The files are too large to send together. Remove some, or paste links instead." : undefined;
+        toast.error("Couldn't submit the form", data.error ?? tooLarge);
         return;
       }
       router.push(`/f/${params.slug}/thank-you`);

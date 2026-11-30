@@ -31,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       // Never select `data` here — attachments are served one at a time by their own route.
       attachments: {
         orderBy: { field: { order: "asc" } },
-        select: { id: true, fileName: true, createdAt: true, field: { select: { id: true, label: true } } },
+        select: { id: true, fileName: true, caption: true, createdAt: true, field: { select: { id: true, label: true } } },
       },
     },
   });
@@ -64,7 +64,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
   for (const [fieldId, raw] of Object.entries(parsed.data.answers)) {
     const field = fieldById.get(fieldId);
-    if (!field || field.type === "FILE_SINGLE" || field.type === "FILE_MULTI" || field.type === "SECTION_HEADING" || field.type === "PAGE_BREAK") continue;
+    // PEOPLE answers describe uploaded files, so they are as read-only as the files themselves.
+    if (!field || ["FILE_SINGLE", "FILE_MULTI", "PEOPLE", "SECTION_HEADING", "PAGE_BREAK"].includes(field.type)) continue;
 
     // Strip "|" from each piece before joining — it's the delimiter a multi-value (CHECKBOX)
     // answer is itself packed with, so a literal one in a value would silently split it in two.
@@ -97,7 +98,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       },
       attachments: {
         orderBy: { field: { order: "asc" } },
-        select: { id: true, fileName: true, createdAt: true, field: { select: { id: true, label: true } } },
+        select: { id: true, fileName: true, caption: true, createdAt: true, field: { select: { id: true, label: true } } },
       },
     },
   });

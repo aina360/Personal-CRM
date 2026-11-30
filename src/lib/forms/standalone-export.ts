@@ -1,5 +1,6 @@
 import { parseFieldOptions, splitIntoPages, type FormFieldType } from "@/lib/form-fields";
 import { MAX_DATA_URL_ATTACHMENT_BYTES, MAX_DATA_URL_FILES_PER_FIELD } from "@/lib/uploads";
+import { MAX_PEOPLE_PER_FIELD, MAX_PERSON_LINK_LENGTH, MAX_PERSON_NAME_LENGTH } from "@/lib/form-fields";
 
 export interface StandaloneFormField {
   id: string;
@@ -85,6 +86,9 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
     thankYouUrl,
     maxFileBytes: MAX_DATA_URL_ATTACHMENT_BYTES,
     maxFilesPerField: MAX_DATA_URL_FILES_PER_FIELD,
+    maxPeople: MAX_PEOPLE_PER_FIELD,
+    maxNameLength: MAX_PERSON_NAME_LENGTH,
+    maxLinkLength: MAX_PERSON_LINK_LENGTH,
     pages,
   }).replace(/</g, "\\u003c");
 
@@ -123,6 +127,11 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
   .btn-ghost { background: transparent; color: #444; border: 1px solid #ccc; }
   .top-err { background: #fde8e8; border: 1px solid #f5b5b5; color: #a30000; border-radius: 6px; padding: 10px 12px; font-size: 0.88rem; margin-bottom: 16px; display: none; }
   .file-note { color: #888; font-size: 0.78rem; margin-top: 4px; }
+  .person { border: 1px solid #ddd; border-radius: 8px; padding: 12px; margin-bottom: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .person-head, .person-file { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.8rem; color: #666; }
+  .person-file span { overflow-wrap: anywhere; }
+  .link-btn { background: transparent; color: #a30000; padding: 2px 4px; font-size: 0.8rem; }
+  .add-btn { width: 100%; background: #fff; color: #444; border: 1px dashed #bbb; }
 </style>
 </head>
 <body>
@@ -143,6 +152,7 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
   var pageIndex = 0;
   var values = {};        // fieldId -> string (CHECKBOX: "|"-joined; file: "1"/"")
   var files = {};         // fieldId -> [{fileName, dataUrl}]
+  var people = {};        // PEOPLE fieldId -> [{name, link, files}]
   var inputEls = {};      // fieldId -> primary <input>/<textarea>/<select>, or null for radio/checkbox groups
   var lastVisibleKey = "";
 
@@ -198,6 +208,8 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
       values[field.id] = sel ? sel.value : "";
     } else if (field.type === "FILE_SINGLE" || field.type === "FILE_MULTI") {
       values[field.id] = (files[field.id] && files[field.id].length > 0) ? "1" : "";
+    } else if (field.type === "PEOPLE") {
+      values[field.id] = filledPeople(field.id).length > 0 ? "1" : "";
     } else {
       var el = inputEls[field.id];
       values[field.id] = el ? el.value.trim() : "";
@@ -233,6 +245,118 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
     });
   }
 
+  function filledPeople(fieldId) {
+    return (people[fieldId] || []).filter(function (p) { return p.name.trim() || p.link.trim() || p.files.length; });
+  }
+
+  function peopleProblem(field) {
+    var list = filledPeople(field.id);
+    if (list.length === 0) return field.required ? '"' + field.label + '" is required' : null;
+    for (var i = 0; i < list.length; i++) {
+      var name = list[i].name.trim();
+      var link = list[i].link.trim();
+      if (!name) return '"' + field.label + '": add a name for every photo or link';
+      if (!link && !list[i].files.length) return '"' + field.label + '": add a photo or a link for ' + name;
+      if (link && !/^https?:\\/\\/\\S+$/i.test(link)) return '"' + field.label + '": the link for ' + name + ' must start with http:// or https://';
+    }
+    return null;
+  }
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function addPersonFiles(field, person, input) {
+    var list = Array.prototype.slice.call(input.files || []);
+    var problem = "";
+    var room = DATA.maxFilesPerField - person.files.length;
+    if (list.length > room) { problem = "Up to " + DATA.maxFilesPerField + " files per person"; list = list.slice(0, Math.max(room, 0)); }
+    var small = list.filter(function (f) { return f.size <= DATA.maxFileBytes; });
+    if (small.length < list.length) problem = "Each file must be under " + Math.round(DATA.maxFileBytes / (1024 * 1024)) + "MB";
+    setFieldError(field.id, problem);
+    small.forEach(function (file) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        person.files.push({ fileName: file.name, dataUrl: reader.result });
+        values[field.id] = "1";
+        // The page may have been redrawn while the file was being read, so look the block up again.
+        var host = document.getElementById("people-" + field.id);
+        if (host) renderPeople(field, host);
+        maybeRerender();
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPeople(field, host) {
+    if (!people[field.id]) people[field.id] = [{ name: "", link: "", files: [] }];
+    var list = people[field.id];
+    host.innerHTML = "";
+    list.forEach(function (person, i) {
+      var card = make("div", "person");
+      var head = make("div", "person-head");
+      head.appendChild(make("span", "", "Person " + (i + 1)));
+      if (list.length > 1) {
+        var remove = make("button", "link-btn", "Remove");
+        remove.type = "button";
+        remove.addEventListener("click", function () {
+          list.splice(list.indexOf(person), 1);
+          updateValue(field);
+          renderPeople(field, host);
+          maybeRerender();
+        });
+        head.appendChild(remove);
+      }
+      card.appendChild(head);
+
+      var name = make("input");
+      name.type = "text";
+      if (i === 0) name.id = "in-" + field.id;
+      name.placeholder = field.placeholder || "Name";
+      name.maxLength = DATA.maxNameLength;
+      name.value = person.name;
+      name.addEventListener("input", function () { person.name = name.value; updateValue(field); });
+      name.addEventListener("change", function () { maybeRerender(); });
+      card.appendChild(name);
+
+      person.files.forEach(function (picked, n) {
+        var row = make("div", "person-file");
+        row.appendChild(make("span", "", picked.fileName));
+        var drop = make("button", "link-btn", "Remove file");
+        drop.type = "button";
+        drop.addEventListener("click", function () { person.files.splice(n, 1); updateValue(field); renderPeople(field, host); maybeRerender(); });
+        row.appendChild(drop);
+        card.appendChild(row);
+      });
+      var picker = make("input");
+      picker.type = "file";
+      picker.multiple = true;
+      picker.accept = "${ACCEPT_EXTENSIONS}";
+      picker.setAttribute("aria-label", "Upload photos for person " + (i + 1));
+      picker.addEventListener("change", function () { addPersonFiles(field, person, picker); });
+      card.appendChild(picker);
+
+      var link = make("input");
+      link.type = "url";
+      link.placeholder = "Or paste a photo / Drive link (https://...)";
+      link.maxLength = DATA.maxLinkLength;
+      link.value = person.link;
+      link.addEventListener("input", function () { person.link = link.value; updateValue(field); });
+      link.addEventListener("change", function () { maybeRerender(); });
+      card.appendChild(link);
+      host.appendChild(card);
+    });
+    if (list.length < DATA.maxPeople) {
+      var add = make("button", "add-btn", "+ Add another");
+      add.type = "button";
+      add.addEventListener("click", function () { list.push({ name: "", link: "", files: [] }); renderPeople(field, host); });
+      host.appendChild(add);
+    }
+  }
+
   function renderField(field) {
     var wrap = document.createElement("div");
     wrap.className = "field";
@@ -265,7 +389,13 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
     }
 
     var input;
-    if (field.type === "LONG_TEXT") {
+    if (field.type === "PEOPLE") {
+      var host = document.createElement("div");
+      host.id = "people-" + field.id;
+      renderPeople(field, host);
+      wrap.appendChild(host);
+      inputEls[field.id] = null;
+    } else if (field.type === "LONG_TEXT") {
       input = document.createElement("textarea");
       input.id = "in-" + field.id;
       if (field.placeholder) input.placeholder = field.placeholder;
@@ -361,6 +491,8 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
   }
 
   function restoreField(field) {
+    // A PEOPLE block is drawn straight from its stored rows, so there is nothing to put back.
+    if (field.type === "PEOPLE") return;
     if (field.type === "FILE_SINGLE" || field.type === "FILE_MULTI") {
       var picked = files[field.id];
       if (picked && picked.length) {
@@ -400,6 +532,11 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
           setFieldError(field.id, '"' + field.label + '" is required');
           ok = false; if (!firstBad) firstBad = field.id;
         }
+        return;
+      }
+      if (field.type === "PEOPLE") {
+        var issue = peopleProblem(field);
+        if (issue) { setFieldError(field.id, issue); ok = false; if (!firstBad) firstBad = field.id; }
         return;
       }
       var value = values[field.id] || "";
@@ -474,6 +611,9 @@ export function generateStandaloneFormHtml(form: StandaloneFormData, origin: str
         if (field.type === "SECTION_HEADING" || !isVisible(field)) return;
         if (field.type === "FILE_SINGLE" || field.type === "FILE_MULTI") {
           if (files[field.id] && files[field.id].length) answers[field.id] = files[field.id];
+        } else if (field.type === "PEOPLE") {
+          var rows = filledPeople(field.id);
+          if (rows.length) answers[field.id] = rows;
         } else if (field.type === "CHECKBOX") {
           var v = values[field.id] || "";
           if (v) answers[field.id] = v.split("|");

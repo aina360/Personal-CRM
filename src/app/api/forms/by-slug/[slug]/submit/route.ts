@@ -10,18 +10,19 @@ import {
 import { notifyAndPush } from "@/lib/notify";
 import { requestDevice } from "@/lib/request-info";
 import { rateLimit } from "@/lib/rate-limit";
-import { detectSubmitterName, isFieldVisible, parseFieldOptions, validateFieldValue } from "@/lib/form-fields";
+import {
+  describePerson,
+  detectSubmitterName,
+  filledPeople,
+  isFieldVisible,
+  isPickedFile,
+  parseFieldOptions,
+  peopleProblem,
+  validateFieldValue,
+  type PickedFile,
+} from "@/lib/form-fields";
 import { formManagerIds } from "@/lib/form-notify";
 import { sendMail, formSubmittedThankYouEmailHtml } from "@/lib/mailer";
-
-interface PickedFile {
-  fileName: string;
-  dataUrl: string;
-}
-
-function isPickedFile(v: unknown): v is PickedFile {
-  return !!v && typeof v === "object" && typeof (v as PickedFile).fileName === "string" && typeof (v as PickedFile).dataUrl === "string";
-}
 
 // 8 submissions / 10 minutes per IP per form — this endpoint is public (no
 // login, no CAPTCHA), so without a cap a scripted flood could both bloat the
@@ -65,8 +66,19 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
   const answersInput = body && typeof body === "object" ? ((body as { answers?: Record<string, unknown> }).answers ?? {}) : {};
 
   const answerRows: { fieldId: string; value: string }[] = [];
-  const attachmentRows: { fieldId: string; fileName: string; data: string }[] = [];
+  const attachmentRows: { fieldId: string; fileName: string; data: string; caption?: string }[] = [];
   let totalBytes = 0;
+  /** Validates one upload against the per-file and whole-submission limits and queues it; returns the stored file name. */
+  function addAttachment(fieldId: string, file: PickedFile, caption?: string) {
+    const { base64, bytes } = parseAttachmentDataUrl(file.dataUrl, file.fileName);
+    totalBytes += bytes;
+    if (totalBytes > MAX_DATA_URL_TOTAL_BYTES) {
+      throw new AttachmentUploadError(`Attachments exceed the ${MAX_DATA_URL_TOTAL_BYTES / (1024 * 1024)}MB total limit`);
+    }
+    const fileName = sanitizeAttachmentFileName(file.fileName);
+    attachmentRows.push({ fieldId, fileName, data: base64, caption });
+    return fileName;
+  }
   // Resolved answer-as-string per field, built up in display order — a
   // conditional field's `conditionFieldId` only ever points at an earlier
   // field (the builder enforces that), so by the time we reach it, the
@@ -94,19 +106,33 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
         return NextResponse.json({ error: `"${field.label}" allows up to ${MAX_DATA_URL_FILES_PER_FIELD} files` }, { status: 400 });
       }
       try {
-        for (const f of files) {
-          const { base64, bytes } = parseAttachmentDataUrl(f.dataUrl, f.fileName);
-          totalBytes += bytes;
-          if (totalBytes > MAX_DATA_URL_TOTAL_BYTES) {
-            throw new AttachmentUploadError(`Attachments exceed the ${MAX_DATA_URL_TOTAL_BYTES / (1024 * 1024)}MB total limit`);
-          }
-          attachmentRows.push({ fieldId: field.id, fileName: sanitizeAttachmentFileName(f.fileName), data: base64 });
-        }
+        for (const f of files) addAttachment(field.id, f);
       } catch (err) {
         if (err instanceof AttachmentUploadError) return NextResponse.json({ error: err.message }, { status: 400 });
         throw err;
       }
       resolvedAnswers[field.id] = files.length > 0 ? "1" : "";
+      continue;
+    }
+
+    if (field.type === "PEOPLE") {
+      const people = filledPeople(raw);
+      const problem = peopleProblem(field, people);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+      if (people.some((p) => p.files.length > MAX_DATA_URL_FILES_PER_FIELD)) {
+        return NextResponse.json({ error: `"${field.label}" allows up to ${MAX_DATA_URL_FILES_PER_FIELD} files per person` }, { status: 400 });
+      }
+      const lines: string[] = [];
+      try {
+        for (const [i, person] of people.entries()) {
+          lines.push(describePerson(i, person, person.files.map((f) => addAttachment(field.id, f, person.name))));
+        }
+      } catch (err) {
+        if (err instanceof AttachmentUploadError) return NextResponse.json({ error: err.message }, { status: 400 });
+        throw err;
+      }
+      if (lines.length > 0) answerRows.push({ fieldId: field.id, value: lines.join("\n") });
+      resolvedAnswers[field.id] = lines.length > 0 ? "1" : "";
       continue;
     }
 
