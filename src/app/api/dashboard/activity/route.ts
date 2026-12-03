@@ -9,7 +9,8 @@ import { projectListWhere } from "@/lib/projects";
 import { noteListWhere } from "@/lib/notes";
 import { socialClientListWhere } from "@/lib/social-media-permissions";
 import { getSocialMembership } from "@/lib/social-media";
-import { canManageForms } from "@/lib/forms";
+import { formScope } from "@/lib/forms";
+import { formVisibleWhere } from "@/lib/forms-permissions";
 import { birthdayInfo, birthdayDateInYear } from "@/lib/birthdays";
 import { toNumber } from "@/lib/billing";
 import { dateFromKey, istDateKey, keyFromDate } from "@/lib/attendance";
@@ -467,24 +468,12 @@ export async function GET(req: NextRequest) {
       user: { name: p.name, avatarDataUrl: p.avatarDataUrl },
     }));
   } else if (mod === "forms") {
-    // Forms is a flat, company-wide capability (same as Birthdays) — admins,
-    // department admins (Social Media/CRM lead or a FORMS grant), see every
-    // submission; everyone else only submissions for forms their own
-    // department was explicitly shared on, or that they created themselves.
-    const canSeeAll = await canManageForms(user);
+    // Same department scoping as the Forms page itself.
+    const scope = await formScope(user);
     const rows = await db.formSubmission.findMany({
       where: {
         ...(hasRange && { createdAt: range }),
-        ...(canSeeAll
-          ? {}
-          : {
-              form: {
-                OR: [
-                  { createdById: user.id },
-                  ...(user.departmentId ? [{ viewerDepartments: { some: { departmentId: user.departmentId } } } as object] : []),
-                ],
-              },
-            }),
+        ...(scope !== "all" && { form: formVisibleWhere(user, scope) }),
       },
       select: { id: true, createdAt: true, form: { select: { id: true, title: true } } },
       orderBy: { createdAt: "desc" },

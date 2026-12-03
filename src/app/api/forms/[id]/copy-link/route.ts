@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms, uniqueFormSlug } from "@/lib/forms";
+import { canManageForm, uniqueFormSlug } from "@/lib/forms";
 
 /**
  * The link to copy for a form — rotating it to a fresh slug first, unless
@@ -11,9 +11,9 @@ import { canManageForms, uniqueFormSlug } from "@/lib/forms";
  */
 export async function POST(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id } = await params;
+  if (!user || !(await canManageForm(user, id, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const form = await db.form.findUnique({ where: { id }, select: { id: true, slug: true, lockSlug: true, deletedAt: true } });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewFormSubmissions } from "@/lib/forms";
+import { canViewForm } from "@/lib/forms";
 
 /**
  * Views (a simple page-load counter, see Form.viewCount), submissions, the
@@ -22,6 +22,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     select: {
       viewCount: true,
       deletedAt: true,
+      createdById: true,
+      departmentId: true,
       viewerDepartments: { select: { departmentId: true } },
       fields: {
         where: { type: { notIn: ["SECTION_HEADING", "PAGE_BREAK"] } },
@@ -31,7 +33,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) {
+  if (!(await canViewForm(user, form))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

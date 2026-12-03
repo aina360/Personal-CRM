@@ -4,37 +4,52 @@ import { isAdmin, type PermissionUser } from "@/lib/permissions";
 import { getSocialMembership } from "@/lib/social-media";
 import { isSocialMediaLead } from "@/lib/social-media-permissions";
 import { getCrmMembership, isCrmLead } from "@/lib/crm-team";
-import { canManageModule } from "@/lib/module-permissions-store";
+import { moduleAccessScope } from "@/lib/module-permissions-store";
+import { formInScopeWhere, formVisibleWhere, isFormInScope, isFormVisible, type FormAudience, type FormScope } from "@/lib/forms-permissions";
 import type { ModuleAction } from "@/lib/module-permissions";
 import { TRASH_RETENTION_DAYS, trashExpiresAt, type TrashActionResult, type TrashItem } from "@/lib/trash-types";
 
 /**
- * Company Admins/Super Admins, "department admins" (a Social Media or CRM
- * team lead), or a Permission Manager FORMS grant — any of the three can
- * build/edit/delete any form and see every form that exists. `action`
- * defaults to READ for an open-the-page/list check; callers that mutate
- * (create, edit, delete) pass the matching action so a grant missing just
- * that one action is correctly refused, same as every other module's
- * per-action grant.
+ * How far this user can build/edit/delete forms for one action. Company
+ * Admins, and a FORMS grant with "All departments" on, reach every form. A
+ * Social Media or CRM team lead, or any other FORMS grant, reaches their own
+ * department's only.
+ */
+export async function formScope(user: PermissionUser, action: ModuleAction = "READ"): Promise<FormScope> {
+  if (isAdmin(user)) return "all";
+  const grant = await moduleAccessScope(user, "FORMS", action);
+  if (grant === "all") return "all";
+  if (grant) return "department";
+  const [socialMembership, crmMembership] = await Promise.all([getSocialMembership(user.id), getCrmMembership(user.id)]);
+  return isSocialMediaLead(user, socialMembership) || isCrmLead(user, crmMembership) ? "department" : null;
+}
+
+/**
+ * Whether this user can manage forms at all — the gate for opening the page or
+ * creating a new one. Anything touching one particular form must use
+ * canManageForm instead, which also checks the form's department.
  */
 export async function canManageForms(user: PermissionUser, action: ModuleAction = "READ"): Promise<boolean> {
-  if (isAdmin(user)) return true;
-  const [socialMembership, crmMembership] = await Promise.all([getSocialMembership(user.id), getCrmMembership(user.id)]);
-  if (isSocialMediaLead(user, socialMembership) || isCrmLead(user, crmMembership)) return true;
-  return canManageModule(user, "FORMS", action);
+  return (await formScope(user, action)) !== null;
 }
 
-/** Viewing one specific form's submissions — admins and department admins (see canManageForms), plus whichever departments that form was shared with. */
-export async function canViewFormSubmissions(user: PermissionUser, viewerDepartmentIds: string[]): Promise<boolean> {
-  if (await canManageForms(user)) return true;
-  return !!user.departmentId && viewerDepartmentIds.includes(user.departmentId);
+export async function canManageForm(user: PermissionUser, formId: string, action: ModuleAction): Promise<boolean> {
+  const scope = await formScope(user, action);
+  // An all-department scope needs no lookup, and lets the caller answer a missing id with its own 404.
+  if (scope !== "department") return scope === "all";
+  const form = await db.form.findUnique({ where: { id: formId }, select: { createdById: true, departmentId: true } });
+  return !!form && isFormInScope(user, scope, form);
 }
 
-/** Whether this non-admin user's department was shared on at least one form — gates the /forms page and its sidebar link for them. Admins and department admins always pass without needing this. */
+/** Viewing one specific form and its submissions — see isFormVisible. */
+export async function canViewForm(user: PermissionUser, form: FormAudience): Promise<boolean> {
+  return isFormVisible(user, await formScope(user), form);
+}
+
+/** Gates the /forms page and its sidebar link: form managers, plus anyone with at least one live form they can see. */
 export async function hasAnyFormAccess(user: PermissionUser): Promise<boolean> {
   if (await canManageForms(user)) return true;
-  if (!user.departmentId) return false;
-  const match = await db.formViewerDepartment.findFirst({ where: { departmentId: user.departmentId }, select: { id: true } });
+  const match = await db.form.findFirst({ where: { deletedAt: null, ...formVisibleWhere(user, null) }, select: { id: true } });
   return !!match;
 }
 
@@ -65,11 +80,12 @@ export function isUniqueConstraintError(err: unknown): boolean {
 
 /* ------------------------------- Trash ------------------------------- */
 
-/** Every trashed form this user can manage — same gate as canManageForms itself. */
+/** Every trashed form this user can manage — same department scope as the live list. */
 export async function listTrashedFormsFor(user: PermissionUser): Promise<TrashItem[]> {
-  if (!(await canManageForms(user))) return [];
+  const scope = await formScope(user);
+  if (!scope) return [];
   const forms = await db.form.findMany({
-    where: { deletedAt: { not: null } },
+    where: { deletedAt: { not: null }, ...formInScopeWhere(user, scope) },
     include: { deletedBy: { select: { id: true, name: true } } },
     orderBy: { deletedAt: "desc" },
   });
@@ -87,7 +103,7 @@ export async function listTrashedFormsFor(user: PermissionUser): Promise<TrashIt
 
 /** Clears the trash flag, putting the form back exactly as it was. */
 export async function restoreForm(user: PermissionUser, formId: string): Promise<TrashActionResult> {
-  if (!(await canManageForms(user, "DELETE"))) return "forbidden";
+  if (!(await canManageForm(user, formId, "DELETE"))) return "forbidden";
   const form = await db.form.findUnique({ where: { id: formId } });
   if (!form || !form.deletedAt) return "not_found";
 
@@ -97,7 +113,7 @@ export async function restoreForm(user: PermissionUser, formId: string): Promise
 
 /** Same permission as deleting it in the first place — cascades to its fields/submissions, like the live DELETE route. */
 export async function purgeForm(user: PermissionUser, formId: string): Promise<TrashActionResult> {
-  if (!(await canManageForms(user, "DELETE"))) return "forbidden";
+  if (!(await canManageForm(user, formId, "DELETE"))) return "forbidden";
   const form = await db.form.findUnique({ where: { id: formId } });
   if (!form || !form.deletedAt) return "not_found";
 

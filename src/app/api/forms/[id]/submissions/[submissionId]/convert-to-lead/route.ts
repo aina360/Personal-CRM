@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewFormSubmissions } from "@/lib/forms";
+import { canViewForm } from "@/lib/forms";
 import { isAdmin } from "@/lib/permissions";
 import { isModuleBlocked } from "@/lib/module-permissions-store";
 import { broadcastLeadChange } from "@/lib/leads";
@@ -29,10 +29,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { id: formId, submissionId } = await params;
   const form = await db.form.findUnique({
     where: { id: formId },
-    select: { title: true, deletedAt: true, viewerDepartments: { select: { departmentId: true } } },
+    select: { title: true, deletedAt: true, createdById: true, departmentId: true, viewerDepartments: { select: { departmentId: true } } },
   });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) {
+  if (!(await canViewForm(user, form))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

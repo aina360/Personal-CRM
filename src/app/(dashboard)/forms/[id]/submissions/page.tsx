@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewFormSubmissions } from "@/lib/forms";
+import { canViewForm } from "@/lib/forms";
 import { FormSubmissionsView } from "@/components/forms/form-submissions-view";
 
 export default async function FormSubmissionsPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +11,7 @@ export default async function FormSubmissionsPage({ params }: { params: Promise<
   const { id } = await params;
   const form = await db.form.findUnique({ where: { id }, include: { viewerDepartments: { select: { departmentId: true } } } });
   if (!form) redirect("/forms");
-  if (!(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) redirect("/forms");
+  if (!(await canViewForm(user, form))) redirect("/forms");
 
   return <FormSubmissionsView formId={id} />;
 }

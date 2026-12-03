@@ -2,16 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms } from "@/lib/forms";
+import { canManageForm } from "@/lib/forms";
 
 const bodySchema = z.object({ fieldIds: z.array(z.string()).min(1) });
 
 /** Admin only — the builder sends the full field-id order after a drag-and-drop reorder. */
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id: formId } = await params;
+  if (!user || !(await canManageForm(user, formId, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
 

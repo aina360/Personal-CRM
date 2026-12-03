@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms, canViewFormSubmissions } from "@/lib/forms";
+import { canManageForm, canViewForm, formScope } from "@/lib/forms";
+import { isFormInScope } from "@/lib/forms-permissions";
 
 const formInclude = {
   fields: { orderBy: { order: "asc" as const } },
@@ -19,10 +20,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const form = await db.form.findUnique({ where: { id }, include: formInclude });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  const canEdit = await canManageForms(user);
-  if (!canEdit && !(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  if (!(await canViewForm(user, form))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const canEdit = isFormInScope(user, await formScope(user), form);
 
   return NextResponse.json({ form: { ...form, canEdit } });
 }
@@ -41,15 +40,20 @@ const patchSchema = z.object({
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id } = await params;
+  if (!user || !(await canManageForm(user, id, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const existing = await db.form.findUnique({ where: { id }, select: { id: true, deletedAt: true } });
   if (!existing || existing.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const d = parsed.data;
+
+  // Moving a form out of your own department would hand it to another one.
+  if (d.departmentId !== undefined && d.departmentId !== user.departmentId && (await formScope(user, "UPDATE")) !== "all") {
+    return NextResponse.json({ error: "Only an Admin can move a form to another department" }, { status: 403 });
+  }
 
   if (d.departmentId) {
     const department = await db.department.findUnique({ where: { id: d.departmentId } });
@@ -84,9 +88,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 /** Soft delete — moves the form to Trash rather than removing it. */
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "DELETE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id } = await params;
+  if (!user || !(await canManageForm(user, id, "DELETE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   await db.form.update({ where: { id }, data: { deletedAt: new Date(), deletedById: user.id } }).catch(() => null);
   return NextResponse.json({ ok: true });
 }

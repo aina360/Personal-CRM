@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms } from "@/lib/forms";
+import { canManageForm } from "@/lib/forms";
 import { DEFAULT_FIELD_PATTERNS, FORM_FIELD_TYPES, serializeFieldOptions } from "@/lib/form-fields";
 import { notifyFormEdited } from "@/lib/form-notify";
 
@@ -20,9 +20,9 @@ const bodySchema = z.object({
 /** Admin only — appends a new field to the end of the form. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id: formId } = await params;
+  if (!user || !(await canManageForm(user, formId, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const form = await db.form.findUnique({ where: { id: formId }, select: { id: true, title: true, createdById: true, deletedAt: true } });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

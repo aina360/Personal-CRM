@@ -43,6 +43,8 @@ export function FormsListView() {
   const [creating, setCreating] = useState(false);
   const [deleting, setDeleting] = useState<FormRow | null>(null);
   const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
+  const [seesAllDepartments, setSeesAllDepartments] = useState(false);
+  const [canSetDepartment, setCanSetDepartment] = useState(false);
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [settingDepartmentFor, setSettingDepartmentFor] = useState<FormRow | null>(null);
 
@@ -51,6 +53,8 @@ export function FormsListView() {
     const data = res.ok ? await res.json() : { forms: [], canManage: false };
     setRows(data.forms ?? []);
     setCanCreate(!!data.canManage);
+    setSeesAllDepartments(!!data.seesAllDepartments);
+    setCanSetDepartment(!!data.canSetDepartment);
   }, []);
 
   useEffect(() => {
@@ -207,16 +211,19 @@ export function FormsListView() {
             <HelpSection heading="What this page is for">
               <p>Build a public form with the drag-and-drop builder (text, choice, file-upload fields, validation, conditional &quot;show this field only if…&quot; logic, and multi-step pages), share its link, and review what people submit — including exporting to CSV or converting a submission straight into a Lead.</p>
             </HelpSection>
-            <HelpSection heading="Admins & Super Admins and Department/CRM/Social Media leads">
-              <p>Can build, edit, and delete any form, and see every form that exists.</p>
+            <HelpSection heading="Admins & Super Admins">
+              <p>Can build, edit, and delete any form, and see every department&apos;s forms.</p>
+            </HelpSection>
+            <HelpSection heading="CRM/Social Media leads and Forms permission holders">
+              <p>Can build, edit, and delete their own department&apos;s forms only, unless the permission is set to all departments.</p>
             </HelpSection>
             <HelpSection heading="Everyone else">
-              <p>Read-only — you see a form&apos;s submissions only if an admin shared that form with your department.</p>
+              <p>Read-only — you see the forms and submissions that belong to your department, or were shared with it.</p>
             </HelpSection>
           </HelpDialog>
         </div>
         <div className="flex items-center gap-2">
-          {rows && rows.length > 0 && (
+          {seesAllDepartments && rows && rows.length > 0 && (
             <Dropdown
               size="sm"
               value={departmentFilter}
@@ -281,7 +288,7 @@ export function FormsListView() {
                         <Badge variant={r.isActive ? "success" : "outline"}>{r.isActive ? "Active" : "Inactive"}</Badge>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3">
-                        {r.canEdit ? (
+                        {canSetDepartment ? (
                           <button
                             type="button"
                             onClick={() => setSettingDepartmentFor(r)}

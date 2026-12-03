@@ -2,39 +2,36 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms, isUniqueConstraintError, uniqueFormSlug } from "@/lib/forms";
+import { formScope, isUniqueConstraintError, uniqueFormSlug } from "@/lib/forms";
+import { formVisibleWhere, isFormInScope } from "@/lib/forms-permissions";
 import { notifyAndPush } from "@/lib/notify";
 
 /**
- * Admins and department admins (Social Media/CRM leads) see every form (to
- * build/edit/delete). Anyone else sees only the forms whose submissions were
- * shared with their department — read-only, for the submissions table.
+ * Only the forms this user's department owns or was shared on — Admins (and an
+ * all-department FORMS grant) see every one. See forms-permissions.ts.
  */
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const [readScope, updateScope] = await Promise.all([formScope(user), formScope(user, "UPDATE")]);
   const forms = await db.form.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, ...formVisibleWhere(user, readScope) },
     include: {
-      viewerDepartments: { select: { departmentId: true } },
       department: { select: { id: true, name: true } },
       _count: { select: { fields: true, submissions: true } },
     },
     orderBy: { createdAt: "desc" },
   });
 
-  const canManage = await canManageForms(user);
-  const visible = canManage
-    ? forms
-    : forms.filter((f) => user.departmentId && f.viewerDepartments.some((v) => v.departmentId === user.departmentId));
-
   return NextResponse.json({
     // A top-level flag, not just inferred from each row's canEdit — with zero
     // forms (a brand-new admin) there's no row to infer it from at all, which
     // previously hid the "New Form" button the moment the empty list loaded.
-    canManage,
-    forms: visible.map((f) => ({
+    canManage: readScope !== null,
+    seesAllDepartments: readScope === "all",
+    canSetDepartment: updateScope === "all",
+    forms: forms.map((f) => ({
       id: f.id,
       title: f.title,
       slug: f.slug,
@@ -42,7 +39,7 @@ export async function GET() {
       createdAt: f.createdAt,
       fieldCount: f._count.fields,
       submissionCount: f._count.submissions,
-      canEdit: canManage,
+      canEdit: isFormInScope(user, readScope, f),
       department: f.department,
     })),
   });
@@ -55,7 +52,10 @@ const createSchema = z.object({
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "CREATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const scope = user ? await formScope(user, "CREATE") : null;
+  if (!user || !scope) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  // A department-scoped creator's form belongs to their department from the start; an Admin picks one later.
+  const departmentId = scope === "all" ? null : user.departmentId;
 
   const parsed = createSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     const slug = await uniqueFormSlug();
     try {
       const form = await db.form.create({
-        data: { title: d.title, description: d.description || null, slug, createdById: user.id },
+        data: { title: d.title, description: d.description || null, slug, createdById: user.id, departmentId },
         select: { id: true, slug: true },
       });
 

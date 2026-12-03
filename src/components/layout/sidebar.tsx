@@ -152,10 +152,10 @@ const crmTeamNavItem: NavItem = { href: "/crm/team", label: "CRM Team", icon: Ic
 const commandCentreNavItem: NavItem = { href: "/consulting", label: "MFD Command Centre", icon: IconBuildingCog, group: "workspace" };
 
 /**
- * A non-admin user whose department was shared on at least one form —
- * mirrors adminNav's own entry at the same href, but "workspace": having a
- * form shared with your department isn't an Administration-level
- * permission, so it shouldn't render under that heading.
+ * A non-admin who can see at least one form (their department's, or one
+ * shared with it) or can build them — mirrors adminNav's own entry at the
+ * same href, but "workspace": that isn't an Administration-level permission,
+ * so it shouldn't render under that heading.
  */
 const formsNavItem: NavItem = { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "workspace" };
 
@@ -793,9 +793,8 @@ export function Sidebar({
     insertAfter("/leads", callsNavItem);
   }
 
-  // A department shared on at least one form (or a department admin) gets
-  // their own way into Forms, not a company admin who already sees this
-  // via adminNav.
+  // Anyone with a form to see or build (see hasAnyFormAccess) gets their own
+  // way into Forms — not a company admin, who already has it via adminNav.
   if (canViewForms && !isAdmin) {
     visibleMainNav.push(formsNavItem);
   }

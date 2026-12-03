@@ -633,7 +633,7 @@ export function FormBuilderView({ formId }: { formId: string }) {
         </div>
         {departments.length > 0 && (
           <div className="flex flex-col gap-1.5 border-t border-border/60 pt-3">
-            <Label className="text-xs text-muted-foreground">Also let these departments view submissions (Admins always can)</Label>
+            <Label className="text-xs text-muted-foreground">Also let these departments view submissions (Admins and the form&apos;s own department always can)</Label>
             <div className="flex flex-wrap gap-3">
               {departments.map((d) => (
                 <label key={d.id} className="flex items-center gap-1.5 text-sm">

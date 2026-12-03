@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms } from "@/lib/forms";
+import { canManageForm } from "@/lib/forms";
 import { CONDITION_OPERATORS, serializeFieldOptions } from "@/lib/form-fields";
 import { notifyFormEdited } from "@/lib/form-notify";
 
@@ -43,9 +43,9 @@ const patchSchema = z.object({
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string; fieldId: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id: formId, fieldId } = await params;
+  if (!user || !(await canManageForm(user, formId, "UPDATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const existing = await db.formField.findFirst({ where: { id: fieldId, formId, form: { deletedAt: null } } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -105,9 +105,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string; fieldId: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "DELETE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id: formId, fieldId } = await params;
+  if (!user || !(await canManageForm(user, formId, "DELETE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const existing = await db.formField.findFirst({
     where: { id: fieldId, formId, form: { deletedAt: null } },
     select: { id: true, label: true, form: { select: { id: true, title: true, createdById: true } } },

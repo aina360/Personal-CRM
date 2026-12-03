@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewFormSubmissions } from "@/lib/forms";
+import { canViewForm } from "@/lib/forms";
 import { csvRow, csvResponse } from "@/lib/csv";
 import { istDateKey } from "@/lib/attendance";
 
 /**
  * CSV export of every submission, one column per field (in builder order)
- * plus Submitted At. Same permission floor as the submissions list/detail —
- * admins, or whichever departments this form was explicitly shared with.
+ * plus Submitted At. Same permission floor as the submissions list/detail
+ * (see isFormVisible).
  *
  * PASSWORD fields are never exported in the clear: the submissions view
  * itself keeps them masked behind an explicit per-answer reveal, and a
@@ -25,7 +25,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     include: { viewerDepartments: { select: { departmentId: true } } },
   });
   if (!form || form.deletedAt) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) {
+  if (!(await canViewForm(user, form))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

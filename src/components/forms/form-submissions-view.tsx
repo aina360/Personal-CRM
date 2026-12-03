@@ -345,7 +345,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
               <p>Every response collected from this form&apos;s public link, searchable and exportable to CSV. A submission can also be converted straight into a Lead.</p>
             </HelpSection>
             <HelpSection heading="Who can see this">
-              <p>Whoever can build forms (Admins, Super Admins, Department/CRM/Social Media leads) sees any form&apos;s submissions. Anyone else sees them only if an admin explicitly shared this particular form with their department.</p>
+              <p>Admins and Super Admins see every form&apos;s submissions. Everyone else sees them only for forms that belong to their department or were shared with it.</p>
             </HelpSection>
           </HelpDialog>
         </div>

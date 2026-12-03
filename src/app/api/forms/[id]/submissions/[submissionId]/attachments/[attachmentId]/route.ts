@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewFormSubmissions } from "@/lib/forms";
+import { canViewForm } from "@/lib/forms";
 import { mimeTypeFor } from "@/lib/uploads";
 
 /** Serves one form-submission attachment straight from its base64 MySQL column. */
@@ -18,11 +18,11 @@ export async function GET(
     include: { viewerDepartments: { select: { departmentId: true } } },
   });
   if (!form) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  if (!(await canViewFormSubmissions(user, form.viewerDepartments.map((v) => v.departmentId)))) {
+  if (!(await canViewForm(user, form))) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const attachment = await db.formAttachment.findFirst({ where: { id: attachmentId, submissionId } });
+  const attachment = await db.formAttachment.findFirst({ where: { id: attachmentId, submissionId, submission: { formId } } });
   if (!attachment) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const inline = req.nextUrl.searchParams.get("mode") === "view";

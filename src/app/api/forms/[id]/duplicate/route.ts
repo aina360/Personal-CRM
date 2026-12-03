@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { canManageForms, uniqueFormSlug } from "@/lib/forms";
+import { canManageForm, formScope, uniqueFormSlug } from "@/lib/forms";
 
 /**
  * Clones a form — fields and the departments it's shared with, but never
@@ -12,9 +12,12 @@ import { canManageForms, uniqueFormSlug } from "@/lib/forms";
  */
 export async function POST(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
-  if (!user || !(await canManageForms(user, "CREATE"))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
   const { id } = await params;
+  const createScope = user ? await formScope(user, "CREATE") : null;
+  if (!user || !createScope || !(await canManageForm(user, id, "READ"))) {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
   const source = await db.form.findUnique({
     where: { id },
     include: {
@@ -32,6 +35,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
       slug,
       isActive: false,
       createdById: user.id,
+      departmentId: createScope === "all" ? source.departmentId : user.departmentId,
       fields: {
         create: source.fields.map((f) => ({
           type: f.type,
