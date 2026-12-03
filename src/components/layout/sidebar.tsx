@@ -756,6 +756,16 @@ export function Sidebar({
         return !!grantedModule && managedModuleSet.has(grantedModule);
       });
 
+  // Several of the rules below can each grant the same link (someone on both
+  // the Social Media and CRM teams gets "Clients" from both), so every insert
+  // skips hrefs already present — a repeat would show the link twice and
+  // collide as a React key.
+  function insertAfter(anchorHref: string, ...items: NavItem[]) {
+    const missing = items.filter((item) => !visibleMainNav.some((existing) => existing.href === item.href));
+    const anchorIndex = visibleMainNav.findIndex((item) => item.href === anchorHref);
+    visibleMainNav.splice(anchorIndex === -1 ? visibleMainNav.length : anchorIndex + 1, 0, ...missing);
+  }
+
   // Social Media team members (regular or lead, not a company admin) don't
   // get Quotations — enforced server-side too, independent of the sidebar —
   // and get "Clients" (their own name for the same SocialClient records)
@@ -763,9 +773,7 @@ export function Sidebar({
   // additionally gets the Team console link itself, right after Clients.
   if (restrictToSocialMedia) {
     visibleMainNav = visibleMainNav.filter((item) => !SOCIAL_MEDIA_EXCLUDED_HREFS.includes(item.href));
-    const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
-    const insertAt = leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1;
-    visibleMainNav.splice(insertAt, 0, ...(isSocialMediaLead ? [clientsNavItem, teamNavItem] : [clientsNavItem]));
+    insertAfter("/leads", clientsNavItem, ...(isSocialMediaLead ? [teamNavItem] : []));
   }
 
   // CRM team members (regular or lead, not a company admin) keep the rest of
@@ -775,17 +783,14 @@ export function Sidebar({
   // that module company-wide. A lead additionally gets the Team console
   // link itself, right after those.
   if (hasCrmAccess && !isAdmin) {
-    const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
-    const insertAt = leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1;
     const crmExtras = [callsNavItem, ...(hiddenModules.includes("clients") ? [] : [clientsNavItem]), ...(isCrmLead ? [crmTeamNavItem] : [])];
-    visibleMainNav.splice(insertAt, 0, ...crmExtras);
+    insertAfter("/leads", ...crmExtras);
   }
 
   // Someone granted the Calls module permission gets the same "Calls" link
-  // a CRM team member has — unless they already got it above.
-  if (!isAdmin && managedModuleSet.has("CALLS") && !visibleMainNav.some((item) => item.href === "/calls")) {
-    const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
-    visibleMainNav.splice(leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1, 0, callsNavItem);
+  // a CRM team member has.
+  if (!isAdmin && managedModuleSet.has("CALLS")) {
+    insertAfter("/leads", callsNavItem);
   }
 
   // A department shared on at least one form (or a department admin) gets
@@ -795,14 +800,12 @@ export function Sidebar({
     visibleMainNav.push(formsNavItem);
   }
 
-  if (hasCommandCentre && !visibleMainNav.some((item) => item.href === "/consulting")) {
-    const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
-    visibleMainNav.splice(leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1, 0, commandCentreNavItem);
+  if (hasCommandCentre) {
+    insertAfter("/leads", commandCentreNavItem);
   }
 
   // Someone granted the Clients module permission gets the same "Clients" link
-  // a Social Media team member has — unless they already got it above (a
-  // Social Media member who also holds the grant shouldn't see it twice).
+  // a Social Media team member has.
   //
   // Unlike Leads/Tasks/Projects/Meetings/Attendance (MAIN_NAV_HREF_MODULE,
   // above), the global hide wins over the grant here rather than the other
@@ -813,21 +816,14 @@ export function Sidebar({
   // or CRM/Social Media team membership — so the hide toggle here instead
   // works as the admin's one on/off switch over the grant-based path
   // specifically (Social Media's own members are unaffected either way).
-  if (
-    !isAdmin &&
-    managedModuleSet.has("CLIENTS") &&
-    !hiddenModules.includes("clients") &&
-    !visibleMainNav.some((item) => item.href === "/clients")
-  ) {
-    const leadsIndex = visibleMainNav.findIndex((item) => item.href === "/leads");
-    visibleMainNav.splice(leadsIndex === -1 ? visibleMainNav.length : leadsIndex + 1, 0, clientsNavItem);
+  if (!isAdmin && managedModuleSet.has("CLIENTS") && !hiddenModules.includes("clients")) {
+    insertAfter("/leads", clientsNavItem);
   }
 
   // Client Monthly Report: admins, Social Media team members, and anyone
   // granted it in the Permission Manager.
   if (isAdmin || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT")) {
-    const projectsIndex = visibleMainNav.findIndex((item) => item.href === "/projects");
-    visibleMainNav.splice(projectsIndex === -1 ? visibleMainNav.length : projectsIndex + 1, 0, monthlyReportNavItem);
+    insertAfter("/projects", monthlyReportNavItem);
   }
 
   // A Permission Manager "block" hides a module's nav link for this one
