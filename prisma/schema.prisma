@@ -4349,3 +4349,13 @@ model ClientReportPost {
 
   @@index([entryId])
 }
+
+/// An Admin's edit of one client message (M01, M02, …). A message nobody has
+/// edited has no row — its wording comes from src/lib/message-templates.ts.
+model ClientMessageTemplate {
+  code        String   @id @db.VarChar(10)
+  subject     String   @db.VarChar(200)
+  body        String   @db.Text
+  updatedById String
+  updatedAt   DateTime @updatedAt
+}

@@ -89,20 +89,30 @@ interface SendMailInput {
   to: string;
   subject: string;
   html: string;
+  text?: string;
+  replyTo?: string;
+  attachments?: { filename: string; content: Buffer; contentType: string }[];
 }
 
-export async function sendMail({ to, subject, html }: SendMailInput) {
+/** Whether sendMail would actually deliver rather than just logging. */
+export async function isMailConfigured(): Promise<boolean> {
+  return (await resolveConfig()) !== null;
+}
+
+/** Resolves false when SMTP isn't configured and nothing was sent. */
+export async function sendMail({ to, subject, html, text, replyTo, attachments }: SendMailInput): Promise<boolean> {
   const cfg = await resolveConfig();
 
   if (!cfg) {
     console.log(
       `[mailer] SMTP not configured — stubbing email.\n  to: ${to}\n  subject: ${subject}\n  html: ${html}`
     );
-    return;
+    return false;
   }
 
   const transport = await makeTransport(cfg);
-  await transport.sendMail({ from: cfg.from, to, subject, html });
+  await transport.sendMail({ from: cfg.from, to, subject, html, text, replyTo, attachments });
+  return true;
 }
 
 /** Verifies the current SMTP configuration by opening a connection. Returns an error message if it fails. */

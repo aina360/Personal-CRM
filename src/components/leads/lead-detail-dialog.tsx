@@ -22,6 +22,7 @@ import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconTrash } from "@/components/icons";
+import { SendMessageDialog } from "@/components/leads/send-message-dialog";
 import { useToast } from "@/components/providers/toast-provider";
 import {
   MEETING_STATUS_OPTIONS,
@@ -52,6 +53,10 @@ function activityLabel(a: { action: string; meta: Record<string, unknown> | null
       return `${a.actor.name} added a reminder`;
     case "restored":
       return `${a.actor.name} restored this lead from Trash`;
+    case "message_sent":
+      return a.meta?.channel === "email"
+        ? `${a.actor.name} emailed ${a.meta?.code} ${a.meta?.title}`
+        : `${a.actor.name} opened ${a.meta?.code} ${a.meta?.title} in WhatsApp`;
     default:
       return `${a.actor.name}: ${a.action}`;
   }
@@ -87,6 +92,7 @@ export function LeadDetailDialog({
   const [reminderNote, setReminderNote] = useState("");
   const [savingField, setSavingField] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [messageOpen, setMessageOpen] = useState(false);
 
   async function load() {
     if (!leadId) return;
@@ -252,6 +258,10 @@ export function LeadDetailDialog({
               <div>Created by {lead.createdBy.name}</div>
             </div>
 
+            <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => setMessageOpen(true)}>
+              Send message
+            </Button>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-border pt-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Lead arrive date</span>
@@ -381,6 +391,7 @@ export function LeadDetailDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    {lead && <SendMessageDialog open={messageOpen && !!leadId} lead={lead} onClose={() => setMessageOpen(false)} onSent={load} />}
     <ConfirmDialog
       open={deleteConfirmOpen}
       onOpenChange={setDeleteConfirmOpen}
