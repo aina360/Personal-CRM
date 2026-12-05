@@ -23,6 +23,7 @@ import {
 } from "@/lib/form-fields";
 import { formManagerIds } from "@/lib/form-notify";
 import { sendMail, formSubmittedThankYouEmailHtml } from "@/lib/mailer";
+import { addSubmissionToLeads } from "@/lib/form-lead-store";
 
 // 8 submissions / 10 minutes per IP per form — this endpoint is public (no
 // login, no CAPTCHA), so without a cap a scripted flood could both bloat the
@@ -168,13 +169,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ slu
     select: { id: true },
   });
 
+  // The response is already saved, so a problem here must never fail it.
+  await addSubmissionToLeads(form, submission.id, resolvedAnswers).catch((err) =>
+    console.error("[forms/submit] Adding to Leads failed:", err)
+  );
+
   const submitterName = detectSubmitterName(form.fields, (id) => resolvedAnswers[id]);
 
   // Best-effort "thanks for filling this in" to whoever submitted it — only
   // possible when the form actually asked for an email address. Never blocks
-  // or fails the submission itself.
+  // or fails the submission itself. A site that emails its own thank-you (such
+  // as ainatech.in) sends skipThankYou so the person doesn't get two.
+  const skipThankYou = (body as { skipThankYou?: unknown } | null)?.skipThankYou === true;
   const emailField = form.fields.find((f) => f.type === "EMAIL" && resolvedAnswers[f.id]);
-  if (emailField) {
+  if (emailField && !skipThankYou) {
     const submitterEmail = resolvedAnswers[emailField.id];
     void sendMail({
       to: submitterEmail,

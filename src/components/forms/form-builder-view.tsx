@@ -117,8 +117,91 @@ interface FormDetail {
   isActive: boolean;
   /** When true, Copy link never rotates the slug — for a form whose link needs to stay stable, e.g. embedded on a website. */
   lockSlug: boolean;
+  /** Add each new response to Leads, optionally only those matching the condition. */
+  autoLead: boolean;
+  autoLeadFieldId: string | null;
+  autoLeadOperator: string | null;
+  autoLeadValue: string | null;
+  departmentId: string | null;
   fields: FieldRow[];
   viewerDepartments: { departmentId: string; department: { id: string; name: string } }[];
+}
+
+type AutoLeadPatch = Partial<Pick<FormDetail, "autoLead" | "autoLeadFieldId" | "autoLeadOperator" | "autoLeadValue">>;
+
+/** The "add responses to Leads" switch and its optional "only when…" condition. */
+function AutoLeadSettings({ form, departmentName, onChange }: { form: FormDetail; departmentName?: string; onChange: (patch: AutoLeadPatch) => void }) {
+  const questions = form.fields.filter((f) => !FIELD_TYPE_META[f.type].isLayoutOnly && !FIELD_TYPE_META[f.type].isFile && f.type !== "PASSWORD" && f.type !== "PEOPLE");
+  const question = questions.find((f) => f.id === form.autoLeadFieldId);
+  const missing = !!form.autoLeadFieldId && !question;
+  const operator = form.autoLeadOperator ?? "equals";
+  const needsValue = operator !== "is_filled" && operator !== "is_empty";
+  const choices = question ? parseFieldOptions(question.options) : [];
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border/60 pt-3">
+      <label className="flex items-center gap-2 text-sm">
+        <ToggleSwitch checked={form.autoLead} onChange={(v) => onChange({ autoLead: v })} />
+        Add new responses to Leads automatically
+      </label>
+      {form.autoLead && (
+        <>
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+            <Dropdown
+              value={form.autoLeadFieldId ?? ""}
+              onChange={(v) =>
+                onChange(
+                  v
+                    ? { autoLeadFieldId: v, autoLeadOperator: "equals", autoLeadValue: "" }
+                    : { autoLeadFieldId: null, autoLeadOperator: null, autoLeadValue: null }
+                )
+              }
+              options={[
+                { value: "", label: "Every response" },
+                ...questions.map((f) => ({ value: f.id, label: `Only when "${f.label}"` })),
+                ...(missing ? [{ value: form.autoLeadFieldId!, label: "(deleted question)" }] : []),
+              ]}
+              className="sm:w-64"
+            />
+            {question && (
+              <Dropdown
+                value={operator}
+                onChange={(v) => onChange({ autoLeadOperator: v })}
+                options={CONDITION_OPERATORS.map((o) => ({ value: o.value, label: o.label }))}
+                className="sm:w-36"
+              />
+            )}
+            {question &&
+              needsValue &&
+              (choices.length > 0 ? (
+                <Dropdown
+                  value={form.autoLeadValue ?? ""}
+                  onChange={(v) => onChange({ autoLeadValue: v })}
+                  options={[{ value: "", label: "Choose an answer" }, ...choices.map((c) => ({ value: c, label: c }))]}
+                  className="sm:w-48"
+                />
+              ) : (
+                <Input
+                  key={question.id}
+                  defaultValue={form.autoLeadValue ?? ""}
+                  onBlur={(e) => onChange({ autoLeadValue: e.target.value })}
+                  placeholder="Answer"
+                  aria-label="Answer that creates a lead"
+                  className="h-9 sm:w-48"
+                />
+              ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {missing
+              ? "That question was deleted, so no leads are being added. Choose another one."
+              : departmentName
+                ? `Leads go to ${departmentName}. A repeat email or mobile number is added to the existing lead as a note.`
+                : "This form has no department, so its leads are visible to everyone with Leads. A repeat email or mobile number is added to the existing lead as a note."}
+          </p>
+        </>
+      )}
+    </div>
+  );
 }
 
 const DROP_ZONE_ID = "form-canvas";
@@ -469,6 +552,20 @@ export function FormBuilderView({ formId }: { formId: string }) {
     saveTitleTimer.current = setTimeout(() => patchFormMeta({ title }), 500);
   }
 
+  async function saveAutoLead(patch: AutoLeadPatch) {
+    setForm((f) => (f ? { ...f, ...patch } : f));
+    const res = await fetch(`/api/forms/${formId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }).catch(() => null);
+    if (!res?.ok) {
+      const data = await res?.json().catch(() => ({}));
+      toast.error("Couldn't save", data?.error);
+      load();
+    }
+  }
+
   async function toggleDepartment(departmentId: string, checked: boolean) {
     if (!form) return;
     const current = form.viewerDepartments.map((v) => v.departmentId);
@@ -647,6 +744,7 @@ export function FormBuilderView({ formId }: { formId: string }) {
             </div>
           </div>
         )}
+        <AutoLeadSettings form={form} departmentName={form.departmentId ? (departments.find((d) => d.id === form.departmentId)?.name ?? "the form's department") : undefined} onChange={saveAutoLead} />
       </div>
 
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>

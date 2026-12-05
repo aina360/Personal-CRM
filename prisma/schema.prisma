@@ -2412,6 +2412,15 @@ model Form {
   /// this form converting," not meant to dedupe repeat visits.
   viewCount Int @default(0)
 
+  /// Add each new response to Leads — see src/lib/form-lead-store.ts. The
+  /// optional condition limits it to responses whose answer to one question
+  /// matches, with the same operators as FormField's own condition (and a soft
+  /// pointer for the same reason).
+  autoLead         Boolean @default(false)
+  autoLeadFieldId  String?
+  autoLeadOperator String?
+  autoLeadValue    String? @db.Text
+
   fields            FormField[]
   submissions       FormSubmission[]
   viewerDepartments FormViewerDepartment[]

@@ -311,7 +311,7 @@ export function LeadDetailDialog({
                 )}
                 {lead.notes.map((n) => (
                   <div key={n.id} className="rounded-md bg-accent/50 p-2 text-sm">
-                    <p>{n.body}</p>
+                    <p className="whitespace-pre-wrap break-words">{n.body}</p>
                     <p className="mt-1 text-xs text-muted-foreground">
                       {n.author.name} · {formatDate(n.createdAt)}
                     </p>

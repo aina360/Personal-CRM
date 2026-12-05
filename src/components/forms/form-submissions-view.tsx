@@ -19,6 +19,7 @@ import { HelpDialog, HelpSection } from "@/components/ui/help-dialog";
 import { copyTextFromAsync } from "@/lib/clipboard";
 import { AttachmentPreview } from "@/components/forms/attachment-preview";
 import { parseFieldOptions, type FormFieldType } from "@/lib/form-fields";
+import { guessLeadDraft, type LeadDraft } from "@/lib/form-lead";
 import {
   IconBarChart,
   IconCheck,
@@ -80,27 +81,6 @@ interface SubmissionDetail {
   attachments: AttachmentDetail[];
 }
 
-interface LeadDraft {
-  name: string;
-  company: string;
-  email: string;
-  phone: string;
-}
-
-/** Best-effort guess at name/email/phone/company from a submission's answers, for the Convert to Lead dialog to pre-fill — the admin reviews and can fix any of it before the Lead is actually created. */
-function guessLeadDraft(all: AnswerDetail[]): LeadDraft {
-  // A team/founders list is never the submitter's own details, whatever the field is titled.
-  const answers = all.filter((a) => a.field.type !== "PEOPLE");
-  const byType = (type: string) => answers.find((a) => a.field.type === type)?.value ?? "";
-  const byLabel = (needle: string) => answers.find((a) => a.field.label.toLowerCase().includes(needle))?.value ?? "";
-  const nameAnswer = byLabel("name") || answers.find((a) => a.field.type === "SHORT_TEXT")?.value || "";
-  return {
-    name: nameAnswer,
-    company: byLabel("company"),
-    email: byType("EMAIL"),
-    phone: byType("PHONE"),
-  };
-}
 
 /** One editable answer field inside the edit dialog — mirrors the public form's own input-per-type rendering. */
 function EditAnswerField({
@@ -282,7 +262,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
 
   function startConvert() {
     if (!detail) return;
-    setLeadDraft(guessLeadDraft(detail.answers));
+    setLeadDraft(guessLeadDraft(detail.answers.map((a) => ({ type: a.field.type, label: a.field.label, value: a.value }))));
     setConvertOpen(true);
   }
 

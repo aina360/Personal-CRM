@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canManageForm, canViewForm, formScope } from "@/lib/forms";
 import { isFormInScope } from "@/lib/forms-permissions";
+import { CONDITION_OPERATORS } from "@/lib/form-fields";
+import { isModuleBlocked } from "@/lib/module-permissions-store";
 
 const formInclude = {
   fields: { orderBy: { order: "asc" as const } },
@@ -36,6 +38,11 @@ const patchSchema = z.object({
   viewerDepartmentIds: z.array(z.string()).optional(),
   /** Which department this form was built for — distinct from viewerDepartmentIds. Null clears it. */
   departmentId: z.string().nullable().optional(),
+  /** Add each new response to Leads, optionally only those matching the condition — see Form.autoLead. */
+  autoLead: z.boolean().optional(),
+  autoLeadFieldId: z.string().nullable().optional(),
+  autoLeadOperator: z.enum(CONDITION_OPERATORS.map((o) => o.value)).nullable().optional(),
+  autoLeadValue: z.string().trim().max(500).nullable().optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -55,6 +62,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Only an Admin can move a form to another department" }, { status: 403 });
   }
 
+  if (d.autoLead && (await isModuleBlocked(user, "LEADS"))) {
+    return NextResponse.json({ error: "You don't have access to Leads" }, { status: 403 });
+  }
+
   if (d.departmentId) {
     const department = await db.department.findUnique({ where: { id: d.departmentId } });
     if (!department) return NextResponse.json({ error: "Department not found" }, { status: 404 });
@@ -69,6 +80,10 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         ...(d.isActive !== undefined && { isActive: d.isActive }),
         ...(d.lockSlug !== undefined && { lockSlug: d.lockSlug }),
         ...(d.departmentId !== undefined && { departmentId: d.departmentId }),
+        ...(d.autoLead !== undefined && { autoLead: d.autoLead }),
+        ...(d.autoLeadFieldId !== undefined && { autoLeadFieldId: d.autoLeadFieldId }),
+        ...(d.autoLeadOperator !== undefined && { autoLeadOperator: d.autoLeadOperator }),
+        ...(d.autoLeadValue !== undefined && { autoLeadValue: d.autoLeadValue }),
       },
     });
     if (d.viewerDepartmentIds !== undefined) {
