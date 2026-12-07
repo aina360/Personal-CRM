@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getSocialMembership } from "@/lib/social-media";
+import { getSocialMembership, getSocialDepartmentIds, socialClientsOnly } from "@/lib/social-media";
 import { isSocialMediaLead } from "@/lib/social-media-permissions";
 
 /**
@@ -25,7 +25,7 @@ export async function GET() {
   if (!isSocialMediaLead(user, membership)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
   const clients = await db.socialClient.findMany({
-    where: { deletedAt: null },
+    where: { deletedAt: null, ...socialClientsOnly(await getSocialDepartmentIds()) },
     include: {
       contentItems: {
         where: { stage: { not: "CANCELLED" }, deletedAt: null },

@@ -107,6 +107,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
           formViewers: true,
           notes: true,
           forms: true,
+          socialClients: true,
         },
       },
     },

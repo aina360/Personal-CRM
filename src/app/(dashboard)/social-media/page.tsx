@@ -40,6 +40,8 @@ interface ClientRow {
   assignedTo: { id: string; name: string } | null;
   createdBy: { id: string; name: string };
   _count: { contentItems: number; adCampaigns: number };
+  isSocial: boolean;
+  canDelete: boolean;
 }
 
 interface AssignableUser {
@@ -55,7 +57,6 @@ export default function SocialMediaPage() {
   const { socket } = useSocket();
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [assignableUsers, setAssignableUsers] = useState<AssignableUser[]>([]);
-  const [isLead, setIsLead] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const [createOpen, setCreateOpen] = useState(false);
@@ -73,15 +74,14 @@ export default function SocialMediaPage() {
   async function load() {
     setLoading(true);
     try {
-      const [clientsRes, usersRes, meRes] = await Promise.all([
+      const [clientsRes, usersRes] = await Promise.all([
         fetch("/api/social/clients"),
         fetch("/api/users/assignable?scope=all"),
-        fetch("/api/auth/me"),
       ]);
-      const [clientsData, usersData, meData] = await Promise.all([clientsRes.json(), usersRes.json(), meRes.json()]);
-      if (clientsRes.ok) setClients(clientsData.clients);
+      const [clientsData, usersData] = await Promise.all([clientsRes.json(), usersRes.json()]);
+      // Other departments' clients live on the Clients page.
+      if (clientsRes.ok) setClients((clientsData.clients as ClientRow[]).filter((c) => c.isSocial));
       if (usersRes.ok) setAssignableUsers(usersData.users);
-      if (meRes.ok) setIsLead(!!meData.user?.socialMedia?.isLead);
     } finally {
       setLoading(false);
     }
@@ -166,7 +166,7 @@ export default function SocialMediaPage() {
     const actions: RowAction[] = [
       { key: "open", label: "Open", icon: <IconPencil className="h-3.5 w-3.5" />, onSelect: () => router.push(`/social-media/${client.id}`) },
     ];
-    if (isLead) {
+    if (client.canDelete) {
       actions.push({
         key: "delete",
         label: "Delete",

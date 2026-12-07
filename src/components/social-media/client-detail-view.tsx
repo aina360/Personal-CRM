@@ -2,6 +2,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as Popover from "@radix-ui/react-popover";
 import { format, isSameDay, parseISO, startOfWeek, startOfQuarter, subDays } from "date-fns";
 import { Card, CardContent } from "@/components/ui/card";
@@ -39,6 +40,7 @@ import {
 } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { useSocket } from "@/components/providers/socket-provider";
+import { BillingTab } from "@/components/social-media/billing-tab";
 import { StageStepper } from "@/components/social-media/stage-stepper";
 import { FilesTab } from "@/components/social-media/files-tab";
 import { stagesFor, stageLabel } from "@/lib/social-content-workflow";
@@ -191,6 +193,9 @@ interface Client {
   planNotes: string | null;
   assignedTo: { id: string; name: string } | null;
   createdBy: { id: string; name: string };
+  department: { id: string; name: string } | null;
+  isSocial: boolean;
+  canDelete: boolean;
   platformAccounts: {
     id: string;
     platform: string;
@@ -206,7 +211,7 @@ interface Client {
   _count: { contentItems: number; adCampaigns: number; monthlyReports: number; folders: number };
 }
 
-type TabKey = "files" | "platforms" | "content" | "ads" | "reports" | "calendar" | "contentReports" | "activity";
+type TabKey = "billing" | "files" | "platforms" | "content" | "ads" | "reports" | "calendar" | "contentReports" | "activity";
 
 /** Lets the parent's single shared "+" button (in the tab bar row) trigger whichever tab is active. */
 interface TabCreateHandle {
@@ -305,6 +310,10 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
   const [notFound, setNotFound] = useState(false);
   const [tab, setTab] = useState<TabKey>("platforms");
   const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const isAdmin = useIsAdmin();
+  const router = useRouter();
+  const toast = useToast();
   const filesRef = useRef<TabCreateHandle>(null);
   const platformsRef = useRef<TabCreateHandle>(null);
   const contentRef = useRef<TabCreateHandle>(null);
@@ -352,7 +361,15 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
     );
   }
 
-  const tabs: { key: TabKey; label: string; count?: number }[] = [
+  async function deleteClient() {
+    const res = await fetch(`/api/social/clients/${clientId}`, { method: "DELETE" });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return void toast.error("Couldn't delete client", data.error);
+    toast.success(`${client?.name} deleted`);
+    router.push("/clients");
+  }
+
+  const allTabs: { key: TabKey; label: string; count?: number }[] = [
     { key: "files", label: "Files", count: client._count.folders },
     { key: "platforms", label: "Platforms", count: client.platformAccounts.length },
     { key: "content", label: "Content", count: client._count.contentItems },
@@ -362,10 +379,15 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
     { key: "contentReports", label: "Content Reports" },
     { key: "activity", label: "Activity" },
   ];
+  // Only Social Media clients get the Social Media tools; others get Billing.
+  const tabs: typeof allTabs = client.isSocial
+    ? allTabs
+    : [{ key: "billing", label: "Billing" }, ...allTabs.filter((t) => t.key === "files" || t.key === "activity")];
+  const activeTab: TabKey = tabs.some((t) => t.key === tab) ? tab : tabs[0].key;
 
   return (
     <div className="flex flex-col gap-5">
-      <BackLink />
+      <BackLink social={client.isSocial} />
 
       <Card>
         <CardContent className="flex flex-wrap items-start justify-between gap-4 p-5">
@@ -373,20 +395,28 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
             <div className="flex items-center gap-2">
               <h1 className="text-xl font-semibold">{client.name}</h1>
               <Badge>{stageLabel2(client.stage)}</Badge>
+              {client.department && <Badge variant="secondary">{client.department.name}</Badge>}
             </div>
             {client.companyName && <p className="text-sm text-muted-foreground">{client.companyName}</p>}
             <p className="mt-1 text-xs text-muted-foreground">
-              {client.contactPerson && `${client.contactPerson} · `}
-              {client.phone && `${client.phone} · `}
-              {client.email || ""}
+              {[client.contactPerson, client.phone, client.email].filter(Boolean).join(" · ")}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Assigned to {client.assignedTo?.name ?? "no one"} · Created by {client.createdBy.name}
             </p>
+            {client.planNotes && <p className="mt-2 max-w-prose whitespace-pre-wrap break-words text-sm">{client.planNotes}</p>}
           </div>
-          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
-            Edit
-          </Button>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>
+              Edit
+            </Button>
+            {client.canDelete && (
+              <Button size="sm" variant="outline" className="gap-1.5 text-destructive" onClick={() => setDeleteOpen(true)}>
+                <IconTrash className="h-3.5 w-3.5" />
+                Delete
+              </Button>
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -399,7 +429,7 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
               onClick={() => setTab(t.key)}
               className={cn(
                 "border-b-2 px-3 py-2 text-sm transition-colors",
-                tab === t.key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                activeTab === t.key ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               {t.label}
@@ -407,32 +437,43 @@ export function SocialClientDetailView({ clientId }: { clientId: string }) {
             </button>
           ))}
         </div>
-        {createHandleForTab[tab] && (
+        {createHandleForTab[activeTab] && (
           <Tooltip label="New">
-            <Button size="icon" aria-label="New" className="mb-1.5 shrink-0" onClick={() => createHandleForTab[tab]?.current?.openCreate()}>
+            <Button size="icon" aria-label="New" className="mb-1.5 shrink-0" onClick={() => createHandleForTab[activeTab]?.current?.openCreate()}>
               <IconPlus className="h-4 w-4" />
             </Button>
           </Tooltip>
         )}
       </div>
 
-      {tab === "files" && <FilesTab ref={filesRef} clientId={client.id} onChanged={load} />}
-      {tab === "platforms" && <PlatformsTab ref={platformsRef} clientId={client.id} accounts={client.platformAccounts} onChanged={load} />}
-      {tab === "content" && <ContentTab ref={contentRef} clientId={client.id} platformAccounts={client.platformAccounts} />}
-      {tab === "ads" && <AdsTab ref={adsRef} clientId={client.id} onChanged={load} platformAccounts={client.platformAccounts} />}
-      {tab === "reports" && <ReportsTab ref={reportsRef} clientId={client.id} onChanged={load} />}
-      {tab === "calendar" && <CalendarTab clientId={client.id} />}
-      {tab === "contentReports" && <ContentReportsTab clientId={client.id} clientName={client.name} />}
-      {tab === "activity" && <ActivityTab clientId={client.id} />}
+      {activeTab === "billing" && <BillingTab clientId={client.id} />}
+      {activeTab === "files" && <FilesTab ref={filesRef} clientId={client.id} onChanged={load} />}
+      {activeTab === "platforms" && <PlatformsTab ref={platformsRef} clientId={client.id} accounts={client.platformAccounts} onChanged={load} />}
+      {activeTab === "content" && <ContentTab ref={contentRef} clientId={client.id} platformAccounts={client.platformAccounts} />}
+      {activeTab === "ads" && <AdsTab ref={adsRef} clientId={client.id} onChanged={load} platformAccounts={client.platformAccounts} />}
+      {activeTab === "reports" && <ReportsTab ref={reportsRef} clientId={client.id} onChanged={load} />}
+      {activeTab === "calendar" && <CalendarTab clientId={client.id} />}
+      {activeTab === "contentReports" && <ContentReportsTab clientId={client.id} clientName={client.name} />}
+      {activeTab === "activity" && <ActivityTab clientId={client.id} />}
 
       <EditClientDialog
         open={editOpen}
         onOpenChange={setEditOpen}
         client={client}
+        isAdmin={isAdmin}
         onSaved={() => {
           setEditOpen(false);
           load();
         }}
+      />
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={`Delete ${client.name}?`}
+        description={`This moves the client to Trash, where it'll stay recoverable for 30 days before being permanently deleted (along with its ${client.isSocial ? "platform accounts, content, ad campaigns, and reports" : "files"}).`}
+        confirmLabel="Delete"
+        onConfirm={deleteClient}
       />
     </div>
   );
@@ -442,35 +483,30 @@ function stageLabel2(stage: string) {
   return STAGE_OPTIONS.find((s) => s.value === stage)?.label ?? stage;
 }
 
-/**
- * Points back at whichever list view the viewer actually has: "Clients" for
- * a Social Media team member (regular or lead), "Social Media" for a
- * company admin — the admin-facing table page doesn't exist in their nav at
- * all, so linking there would dead-end on a page they'd never navigate to.
- */
-function BackLink() {
-  const [restricted, setRestricted] = useState<boolean | null>(null);
+function useIsAdmin() {
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     let active = true;
     fetch("/api/auth/me")
       .then((r) => r.json())
       .then((d) => {
-        if (!active) return;
-        const role = d.user?.role;
-        const isAdmin = role === "ADMIN" || role === "SUPER_ADMIN";
-        setRestricted(!isAdmin && !!d.user?.socialMedia?.hasAccess);
+        if (active) setIsAdmin(d.user?.role === "ADMIN" || d.user?.role === "SUPER_ADMIN");
       })
-      .catch(() => {
-        if (active) setRestricted(false);
-      });
+      .catch(() => {});
     return () => {
       active = false;
     };
   }, []);
 
-  const href = restricted ? "/clients" : "/social-media";
-  const label = restricted ? "Back to Clients" : "Back to Social Media";
+  return isAdmin;
+}
+
+/** Back to the admin's Social Media table for a Social Media client, otherwise to Clients. */
+function BackLink({ social = false }: { social?: boolean }) {
+  const toSocial = useIsAdmin() && social;
+  const href = toSocial ? "/social-media" : "/clients";
+  const label = toSocial ? "Back to Social Media" : "Back to Clients";
 
   return (
     <Link href={href} className="flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -484,13 +520,17 @@ function EditClientDialog({
   open,
   onOpenChange,
   client,
+  isAdmin,
   onSaved,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   client: Client;
+  isAdmin: boolean;
   onSaved: () => void;
 }) {
+  const [departmentId, setDepartmentId] = useState(client.department?.id ?? "");
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
   const toast = useToast();
   const [name, setName] = useState(client.name);
   const [companyName, setCompanyName] = useState(client.companyName ?? "");
@@ -510,7 +550,16 @@ function EditClientDialog({
     setEmail(client.email ?? "");
     setStage(client.stage);
     setPlanNotes(client.planNotes ?? "");
+    setDepartmentId(client.department?.id ?? "");
   }, [open, client]);
+
+  useEffect(() => {
+    if (!open || !isAdmin) return;
+    fetch("/api/departments")
+      .then((r) => r.json())
+      .then((d) => setDepartments(d.departments ?? []))
+      .catch(() => {});
+  }, [open, isAdmin]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -519,7 +568,7 @@ function EditClientDialog({
       const res = await fetch(`/api/social/clients/${client.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, companyName: companyName || null, contactPerson: contactPerson || null, phone: phone || null, email: email || null, stage, planNotes: planNotes || null }),
+        body: JSON.stringify({ name, companyName: companyName || null, contactPerson: contactPerson || null, phone: phone || null, email: email || null, stage, planNotes: planNotes || null, ...(isAdmin && departmentId && { departmentId }) }),
       });
       const data = await res.json();
       if (!res.ok) return toast.error("Couldn't save", data.error);
@@ -538,6 +587,17 @@ function EditClientDialog({
         </DialogHeader>
         <DialogBody>
           <form id="edit-social-client" onSubmit={save} className="flex flex-col gap-3">
+            {isAdmin && (
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="edit-sm-department">Department</Label>
+                <Dropdown
+                  id="edit-sm-department"
+                  value={departmentId}
+                  onChange={setDepartmentId}
+                  options={departments.map((d) => ({ value: d.id, label: d.name }))}
+                />
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="edit-sm-name">Name</Label>
               <Input id="edit-sm-name" value={name} onChange={(e) => setName(e.target.value)} required />
@@ -565,7 +625,7 @@ function EditClientDialog({
               <Dropdown id="edit-sm-stage" value={stage} onChange={setStage} options={STAGE_OPTIONS} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor="edit-sm-notes">Plan notes</Label>
+              <Label htmlFor="edit-sm-notes">{client.isSocial ? "Plan notes" : "Notes"}</Label>
               <Textarea id="edit-sm-notes" value={planNotes} onChange={(e) => setPlanNotes(e.target.value)} rows={3} />
             </div>
           </form>
@@ -2181,6 +2241,15 @@ const ACTIVITY_LABELS: Record<string, string> = {
   folder_deleted: "Folder deleted",
   image_uploaded: "Image uploaded",
   image_renamed: "Image renamed",
+  billing_updated: "Project details updated",
+  payment_added: "Payment parts added",
+  payment_removed: "Payment part removed",
+  invoice_marked_sent: "Invoice marked as sent",
+  invoice_unmarked: "Invoice marked as not sent",
+  payment_received: "Payment marked as received",
+  payment_unmarked: "Payment marked as not received",
+  invoice_uploaded: "Invoice PDF uploaded",
+  invoice_removed: "Invoice PDF removed",
   image_moved: "Image moved",
   image_deleted: "Image deleted",
 };

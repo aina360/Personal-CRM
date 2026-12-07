@@ -81,7 +81,7 @@ export const AUDIT_IGNORED_MODELS = new Set([
 ]);
 
 /** Fields never worth recording, and in some cases never worth storing twice. */
-const NOISY_FIELDS = new Set(["updatedAt", "lastSeenAt", "lastReadAt", "passwordHash", "resetCode"]);
+const NOISY_FIELDS = new Set(["updatedAt", "lastSeenAt", "lastReadAt", "passwordHash", "resetCode", "invoiceData"]);
 
 /** A short, readable label for the record being changed. */
 export function describeRecord(data: unknown): string | null {

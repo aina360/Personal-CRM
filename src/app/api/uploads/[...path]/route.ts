@@ -4,7 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isAdmin } from "@/lib/permissions";
 import { canManageTask } from "@/lib/tasks";
 import { getProjectForUser } from "@/lib/projects";
-import { getSocialMembership, getSocialImageForUser, getSocialReportForUser } from "@/lib/social-media";
+import { getSocialMembership, getSocialClientForUser, getSocialImageForUser, getSocialReportForUser } from "@/lib/social-media";
 import { moduleAccessScope } from "@/lib/module-permissions-store";
 import { mimeTypeFor } from "@/lib/uploads";
 
@@ -58,6 +58,15 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ path
     if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
     fileName = image.fileName;
     data = image.data;
+  } else if (scope === "client-invoices") {
+    const payment = await db.clientPayment.findFirst({ where: { invoiceFilePath: relativePath } });
+    if (!payment) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    const membership = await getSocialMembership(user.id);
+    const access = await getSocialClientForUser(user, membership, payment.clientId);
+    if (access === "forbidden") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    fileName = payment.invoiceFileName ?? "invoice.pdf";
+    data = payment.invoiceData;
   } else if (scope === "expenses") {
     const expense = await db.expense.findFirst({
       where: { receiptFilePath: relativePath },

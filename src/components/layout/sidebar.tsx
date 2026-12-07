@@ -819,6 +819,12 @@ export function Sidebar({
     insertAfter("/leads", clientsNavItem);
   }
 
+  // Admins reach every department's clients here; "Clients" under Admin is
+  // the separate client accounts list.
+  if (isAdmin) {
+    insertAfter("/leads", { ...clientsNavItem, label: "Department Clients" });
+  }
+
   // Client Monthly Report: admins, Social Media team members, and anyone
   // granted it in the Permission Manager.
   if (isAdmin || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT")) {

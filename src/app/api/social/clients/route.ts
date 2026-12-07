@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getSocialMembership, hasSocialMediaAccess, crmClientsScopeFor, logSocialClientActivity, broadcastSocialChange } from "@/lib/social-media";
-import { socialClientListWhere } from "@/lib/social-media-permissions";
+import { getSocialMembership, hasSocialMediaAccess, crmClientsScopeFor, getSocialDepartmentIds, logSocialClientActivity, broadcastSocialChange, socialClientDeleteChecker } from "@/lib/social-media";
+import { isSocialClient, socialClientListWhere } from "@/lib/social-media-permissions";
 import { canManageModule, moduleAccessScope, isModuleBlocked, getHiddenModules } from "@/lib/module-permissions-store";
 import { isAdmin } from "@/lib/permissions";
 import { notifyAndPush } from "@/lib/notify";
@@ -28,12 +28,16 @@ export async function GET() {
     include: {
       assignedTo: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },
+      department: { select: { id: true, name: true } },
       _count: { select: { contentItems: true, adCampaigns: true } },
     },
     orderBy: { updatedAt: "desc" },
   });
 
-  return NextResponse.json({ clients });
+  const [socialIds, canDelete] = await Promise.all([getSocialDepartmentIds(), socialClientDeleteChecker(user, membership)]);
+  return NextResponse.json({
+    clients: clients.map((c) => ({ ...c, isSocial: isSocialClient(c, socialIds), canDelete: canDelete(c) })),
+  });
 }
 
 const bodySchema = z.object({
@@ -44,6 +48,8 @@ const bodySchema = z.object({
   email: z.string().email().optional().or(z.literal("")).nullable(),
   planNotes: z.string().max(5000).optional().nullable(),
   assignedToId: z.string().optional().nullable(),
+  /** Admins only: everyone else adds to their own department. */
+  departmentId: z.string().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -61,6 +67,12 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const data = parsed.data;
 
+  if (isAdmin(user) && data.departmentId && !(await db.department.count({ where: { id: data.departmentId } }))) {
+    return NextResponse.json({ error: "That department doesn't exist" }, { status: 400 });
+  }
+  const departmentId =
+    (isAdmin(user) ? data.departmentId : user.departmentId) || ((await getSocialDepartmentIds())[0] ?? null);
+
   const client = await db.socialClient.create({
     data: {
       name: data.name,
@@ -71,6 +83,7 @@ export async function POST(req: NextRequest) {
       planNotes: data.planNotes || null,
       assignedToId: data.assignedToId || null,
       createdById: user.id,
+      departmentId,
     },
   });
 

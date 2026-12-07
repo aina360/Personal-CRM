@@ -2,7 +2,7 @@ import { db } from "@/lib/db";
 import type { PermissionUser } from "@/lib/permissions";
 import { isModuleBlocked, moduleAccessScope } from "@/lib/module-permissions-store";
 import type { ModuleAction } from "@/lib/module-permissions";
-import { getSocialMembership, hasSocialMediaAccess, socialClientListWhere } from "@/lib/social-media";
+import { getSocialDepartmentIds, getSocialMembership, hasSocialMediaAccess, socialClientListWhere, socialClientsOnly } from "@/lib/social-media";
 import { keyFromDate } from "@/lib/attendance";
 import type { Prisma } from "@/generated/prisma/client";
 
@@ -20,7 +20,8 @@ export async function reportClientsWhere(user: PermissionUser, action: ModuleAct
   if (await isModuleBlocked(user, "MONTHLY_REPORT")) return null;
   const [membership, scope] = await Promise.all([getSocialMembership(user.id), moduleAccessScope(user, "MONTHLY_REPORT", action)]);
   if (!hasSocialMediaAccess(user, membership) && !scope) return null;
-  return socialClientListWhere(user, membership, scope) as Prisma.SocialClientWhereInput;
+  const socialOnly = socialClientsOnly(await getSocialDepartmentIds());
+  return { AND: [socialClientListWhere(user, membership, scope), socialOnly] } as Prisma.SocialClientWhereInput;
 }
 
 /** Whether `clientId` is one of the clients this person may act on for `action`. */

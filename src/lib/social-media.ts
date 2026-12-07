@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { isAdmin, type PermissionUser } from "@/lib/permissions";
-import { canAccessSocialClient, isSocialMediaLead, isSocialMediaOnlyUser, socialClientListWhere, type SocialMembership } from "@/lib/social-media-permissions";
+import { canAccessSocialClient, canDeleteSocialClient, isSocialMediaLead, isSocialMediaOnlyUser, pickSocialDepartmentIds, socialClientListWhere, type SocialMembership } from "@/lib/social-media-permissions";
 import { moduleAccessScope, isModuleBlocked, getHiddenModules, canManageModule } from "@/lib/module-permissions-store";
 import type { ModuleAction } from "@/lib/module-permissions";
 import { getTeamMembershipBySlug, getTeamUserIdsBySlug, broadcastTeamChangeBySlug } from "@/lib/teams";
@@ -17,11 +17,26 @@ export {
   isSocialMediaOnlyUser,
   socialClientListWhere,
   canAccessSocialClient,
+  isSocialClient,
+  socialClientsOnly,
 } from "@/lib/social-media-permissions";
 
 /** The current user's Social Media membership, or null if they have none (and aren't a company admin), reading through the generic Team/TeamMember tables. */
 export async function getSocialMembership(userId: string): Promise<SocialMembership | null> {
-  return getTeamMembershipBySlug(userId, TEAM_SLUG);
+  const membership = await getTeamMembershipBySlug(userId, TEAM_SLUG);
+  return membership && { ...membership, departmentIds: await getSocialDepartmentIds() };
+}
+
+/** The departments whose clients are Social Media clients. */
+export async function getSocialDepartmentIds(): Promise<string[]> {
+  const [departments, members] = await Promise.all([
+    db.department.findMany({ select: { id: true, name: true, slug: true }, orderBy: { createdAt: "asc" } }),
+    db.teamMember.findMany({
+      where: { team: { slug: TEAM_SLUG, disabled: false } },
+      select: { isLead: true, user: { select: { departmentId: true } } },
+    }),
+  ]);
+  return pickSocialDepartmentIds(departments, members.map((m) => ({ isLead: m.isLead, departmentId: m.user.departmentId })));
 }
 
 /**
@@ -129,8 +144,7 @@ export async function crmClientsScopeFor(user: PermissionUser): Promise<{ depart
 type SocialClientAccessRow = {
   createdById: string;
   assignedToId: string | null;
-  createdBy: { departmentId: string | null };
-  assignedTo: { departmentId: string | null } | null;
+  departmentId: string | null;
 };
 
 /**
@@ -158,15 +172,11 @@ async function canAccessSocialClientWithScope<T extends SocialClientAccessRow>(
 
   const scope = await moduleAccessScope(user, "CLIENTS", action);
   if (scope === "all") return client;
-  if (scope && (client.createdBy.departmentId === scope.departmentId || client.assignedTo?.departmentId === scope.departmentId)) {
-    return client;
-  }
+  if (scope && client.departmentId === scope.departmentId) return client;
 
   if (action === "READ") {
     const crmScope = await crmClientsScopeFor(user);
-    if (crmScope && (client.createdBy.departmentId === crmScope.departmentId || client.assignedTo?.departmentId === crmScope.departmentId)) {
-      return client;
-    }
+    if (crmScope && client.departmentId === crmScope.departmentId) return client;
   }
 
   return "forbidden";
@@ -178,10 +188,7 @@ export async function getSocialClientForUser(
   clientId: string,
   action: Extract<ModuleAction, "READ" | "UPDATE"> = "READ"
 ) {
-  const client = await db.socialClient.findUnique({
-    where: { id: clientId },
-    include: { createdBy: { select: { departmentId: true } }, assignedTo: { select: { departmentId: true } } },
-  });
+  const client = await db.socialClient.findUnique({ where: { id: clientId } });
   if (!client || client.deletedAt) return null;
   return canAccessSocialClientWithScope(user, membership, client, action);
 }
@@ -246,6 +253,14 @@ export async function logSocialClientActivity(clientId: string, actorId: string,
   await db.socialClientActivity.create({ data: { clientId, actorId, action, meta } });
 }
 
+/** A yes/no "may this user delete it" for any client, with the lookups done once. */
+export async function socialClientDeleteChecker(user: PermissionUser, membership: SocialMembership | null) {
+  if (await isModuleBlocked(user, "CLIENTS")) return () => false;
+  const [scope, socialIds] = await Promise.all([moduleAccessScope(user, "CLIENTS", "DELETE"), getSocialDepartmentIds()]);
+  return (client: { createdById: string; departmentId: string | null }) =>
+    canDeleteSocialClient(user, membership, client, scope, socialIds);
+}
+
 /* ------------------------------- Trash ------------------------------- */
 
 /**
@@ -262,16 +277,17 @@ async function canManageSocialTrash(user: PermissionUser, membership: SocialMemb
 /** Every trashed client this user is allowed to manage. */
 export async function listTrashedSocialClientsFor(user: PermissionUser): Promise<TrashItem[]> {
   const membership = await getSocialMembership(user.id);
-  if (!(await canManageSocialTrash(user, membership))) return [];
+  const canDelete = await socialClientDeleteChecker(user, membership);
+  const scope = await moduleAccessScope(user, "CLIENTS", "DELETE");
   const clients = await db.socialClient.findMany({
-    where: { deletedAt: { not: null } },
+    where: socialClientListWhere(user, membership, scope, { trashed: true }),
     include: { deletedBy: { select: { id: true, name: true } } },
     orderBy: { deletedAt: "desc" },
   });
-  return clients.map((c) => ({
+  return clients.filter(canDelete).map((c) => ({
     id: c.id,
     module: "socialClients",
-    moduleLabel: "Social Media Clients",
+    moduleLabel: "Clients",
     title: c.name,
     subtitle: c.companyName,
     deletedAt: c.deletedAt!.toISOString(),
@@ -283,9 +299,9 @@ export async function listTrashedSocialClientsFor(user: PermissionUser): Promise
 /** Clears the trash flag, putting the client back exactly as it was. */
 export async function restoreSocialClient(user: PermissionUser, clientId: string): Promise<TrashActionResult> {
   const membership = await getSocialMembership(user.id);
-  if (!(await canManageSocialTrash(user, membership))) return "forbidden";
   const client = await db.socialClient.findUnique({ where: { id: clientId } });
   if (!client || !client.deletedAt) return "not_found";
+  if (!(await socialClientDeleteChecker(user, membership))(client)) return "forbidden";
 
   await db.socialClient.update({ where: { id: clientId }, data: { deletedAt: null, deletedById: null } });
   await broadcastSocialChange("social_client_created", { clientId });
@@ -295,9 +311,9 @@ export async function restoreSocialClient(user: PermissionUser, clientId: string
 /** Same permission as deleting it in the first place — cascades to its content/ads/reports, like the live DELETE route. */
 export async function purgeSocialClient(user: PermissionUser, clientId: string): Promise<TrashActionResult> {
   const membership = await getSocialMembership(user.id);
-  if (!(await canManageSocialTrash(user, membership))) return "forbidden";
   const client = await db.socialClient.findUnique({ where: { id: clientId } });
   if (!client || !client.deletedAt) return "not_found";
+  if (!(await socialClientDeleteChecker(user, membership))(client)) return "forbidden";
 
   await db.socialClient.delete({ where: { id: clientId } });
   return "ok";
@@ -336,9 +352,7 @@ export async function listTrashedSocialContentFor(user: PermissionUser): Promise
   }));
 }
 
-const trashedClientAccessInclude = {
-  client: { include: { createdBy: { select: { departmentId: true } }, assignedTo: { select: { departmentId: true } } } },
-} as const;
+const trashedClientAccessInclude = { client: true } as const;
 
 /**
  * Fetches a trashed content item with its parent client in one query and

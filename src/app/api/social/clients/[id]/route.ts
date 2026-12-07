@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getSocialMembership, getSocialClientForUser, isSocialMediaLead, logSocialClientActivity, broadcastSocialChange } from "@/lib/social-media";
-import { canManageModule } from "@/lib/module-permissions-store";
+import { getSocialMembership, getSocialClientForUser, getSocialDepartmentIds, isSocialClient, logSocialClientActivity, broadcastSocialChange, socialClientDeleteChecker } from "@/lib/social-media";
+import { isAdmin } from "@/lib/permissions";
 import { notifyAndPush } from "@/lib/notify";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -21,6 +21,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     include: {
       assignedTo: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },
+      department: { select: { id: true, name: true } },
       platformAccounts: {
         include: {
           createdBy: { select: { id: true, name: true } },
@@ -31,7 +32,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
 
-  return NextResponse.json({ client });
+  if (!client) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const canDelete = (await socialClientDeleteChecker(user, membership))(client);
+  return NextResponse.json({ client: { ...client, isSocial: isSocialClient(client, await getSocialDepartmentIds()), canDelete } });
 }
 
 const patchSchema = z.object({
@@ -43,6 +46,8 @@ const patchSchema = z.object({
   stage: z.enum(["ENQUIRY", "CALLING", "MEETING", "PLAN_DISCUSSION", "APPROVAL", "ONBOARDED"]).optional(),
   planNotes: z.string().max(5000).optional().nullable(),
   assignedToId: z.string().optional().nullable(),
+  /** Admins only. */
+  departmentId: z.string().min(1).optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -59,6 +64,13 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const data = parsed.data;
 
+  if (data.departmentId !== undefined && data.departmentId !== access.departmentId) {
+    if (!isAdmin(user)) return NextResponse.json({ error: "Only an admin can move a client to another department" }, { status: 403 });
+    if (!(await db.department.count({ where: { id: data.departmentId } }))) {
+      return NextResponse.json({ error: "That department doesn't exist" }, { status: 400 });
+    }
+  }
+
   const stageChanged = data.stage !== undefined && data.stage !== access.stage;
 
   const client = await db.socialClient.update({
@@ -74,6 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(data.stage === "ONBOARDED" && !access.onboardedAt && { onboardedAt: new Date() }),
       ...(data.planNotes !== undefined && { planNotes: data.planNotes || null }),
       ...(data.assignedToId !== undefined && { assignedToId: data.assignedToId || null }),
+      ...(data.departmentId !== undefined && { departmentId: data.departmentId }),
     },
   });
 
@@ -106,11 +119,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   if (access === "forbidden") return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   if (!access) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  // Deletion is a lead/admin action — a regular member managing their own
-  // client shouldn't be able to erase the whole record (and everything
-  // under it, via cascade) on their own.
-  if (!isSocialMediaLead(user, membership) && !(await canManageModule(user, "CLIENTS", "DELETE"))) {
-    return NextResponse.json({ error: "Only a Social Media lead or admin can delete a client" }, { status: 403 });
+  // See canDeleteSocialClient for who may.
+  if (!(await socialClientDeleteChecker(user, membership))(access)) {
+    return NextResponse.json({ error: "You don't have permission to delete this client" }, { status: 403 });
   }
 
   await db.socialClient.update({ where: { id }, data: { deletedAt: new Date(), deletedById: user.id } });

@@ -89,6 +89,9 @@ interface ClientRow {
   createdBy: { id: string; name: string };
   createdAt: string;
   folderOrder: number;
+  department: { id: string; name: string } | null;
+  isSocial: boolean;
+  canDelete: boolean;
   _count: { contentItems: number; adCampaigns: number };
 }
 
@@ -107,6 +110,8 @@ interface ClientFormState {
   email: string;
   planNotes: string;
   assignedToId: string;
+  /** Only admins choose; everyone else adds to their own department. */
+  departmentId: string;
 }
 
 const EMPTY_FORM: ClientFormState = {
@@ -117,6 +122,7 @@ const EMPTY_FORM: ClientFormState = {
   email: "",
   planNotes: "",
   assignedToId: "",
+  departmentId: "",
 };
 
 /**
@@ -190,12 +196,9 @@ function IconOnlyDropdown({
 }
 
 /**
- * Social Media's own view of the same client records the "Social Media"
- * admin page manages — folder-style cards instead of a data table, matching
- * the Leads module's layout (title/count, a "+ New" action), plus
- * drag-to-reorder, sorting, icon size, and the global top-bar search. Same
- * /api/social/clients data, same detail page, just a different presentation
- * for the team living in this module day to day.
+ * Each department's own clients as folder-style cards, with drag-to-reorder,
+ * sorting, icon size and search. Admins (and all-department grants) see every
+ * department, with a filter.
  */
 export function ClientsPageClient() {
   const toast = useToast();
@@ -204,7 +207,9 @@ export function ClientsPageClient() {
   const [query, setQuery] = useState("");
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [assignableUsers, setAssignableUsers] = useState<AssignableUser[]>([]);
-  const [isLead, setIsLead] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [departments, setDepartments] = useState<{ id: string; name: string }[]>([]);
+  const [departmentFilter, setDepartmentFilter] = useState("");
   const [loading, setLoading] = useState(true);
 
   const [sortMode, setSortMode] = useState("custom");
@@ -267,7 +272,12 @@ export function ClientsPageClient() {
       const [clientsData, usersData, meData] = await Promise.all([clientsRes.json(), usersRes.json(), meRes.json()]);
       if (clientsRes.ok) setClients(clientsData.clients);
       if (usersRes.ok) setAssignableUsers(usersData.users);
-      if (meRes.ok) setIsLead(!!meData.user?.socialMedia?.isLead);
+      const admin = meData.user?.role === "ADMIN" || meData.user?.role === "SUPER_ADMIN";
+      setIsAdmin(admin);
+      if (admin) {
+        const res = await fetch("/api/departments");
+        if (res.ok) setDepartments((await res.json()).departments);
+      }
     } finally {
       setLoading(false);
     }
@@ -287,11 +297,18 @@ export function ClientsPageClient() {
 
   const filteredClients = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return clients;
-    return clients.filter((c) =>
+    const inDepartment = departmentFilter ? clients.filter((c) => c.department?.id === departmentFilter) : clients;
+    if (!q) return inDepartment;
+    return inDepartment.filter((c) =>
       [c.name, c.companyName, c.contactPerson, c.email].filter(Boolean).some((f) => f!.toLowerCase().includes(q))
     );
-  }, [clients, query]);
+  }, [clients, query, departmentFilter]);
+
+  // Only worth showing when the list spans more than one department.
+  const listedDepartments = [
+    ...new Map(clients.flatMap((c) => (c.department ? [[c.department.id, c.department.name] as const] : []))),
+  ].sort((a, b) => a[1].localeCompare(b[1]));
+  const severalDepartments = listedDepartments.length > 1;
 
   const sortedClients = useMemo(() => {
     const arr = [...filteredClients];
@@ -314,7 +331,7 @@ export function ClientsPageClient() {
 
   function openCreate() {
     setEditingId(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, departmentId: departmentFilter });
     setCreateOpen(true);
   }
 
@@ -328,6 +345,7 @@ export function ClientsPageClient() {
       email: client.email ?? "",
       planNotes: client.planNotes ?? "",
       assignedToId: client.assignedTo?.id ?? "",
+      departmentId: client.department?.id ?? "",
     });
     setCreateOpen(true);
   }
@@ -344,6 +362,7 @@ export function ClientsPageClient() {
         email: form.email || null,
         planNotes: form.planNotes || null,
         assignedToId: form.assignedToId || null,
+        ...(isAdmin && form.departmentId && { departmentId: form.departmentId }),
       };
       const res = editingId
         ? await fetch(`/api/social/clients/${editingId}`, {
@@ -421,20 +440,34 @@ export function ClientsPageClient() {
           <h1 className="text-xl font-semibold">Clients</h1>
           <HelpDialog title="Clients — help">
             <HelpSection heading="What this page is for">
-              <p>The Social Media module&apos;s own client directory — platforms, credentials, content folders, ad accounts, and monthly reports for each client you manage.</p>
+              <p>Your department&apos;s clients. Social Media clients also have platforms, content, ads and reports; other departments&apos; clients have billing (payment parts and invoices), files and activity.</p>
             </HelpSection>
-            <HelpSection heading="Admins & Super Admins and Social Media Team leads">
-              <p>See and manage every client.</p>
+            <HelpSection heading="Admins & Super Admins">
+              <p>See and manage every department&apos;s clients, and can move a client to another department.</p>
+            </HelpSection>
+            <HelpSection heading="Social Media Team leads">
+              <p>See and manage every Social Media client.</p>
             </HelpSection>
             <HelpSection heading="Department Admins & Permission grants">
               <p>See and manage clients only where explicitly granted (Permissions → Clients) — their own department by default, or every department if a company Admin turned on &quot;All departments&quot; for them.</p>
             </HelpSection>
-            <HelpSection heading="Everyone else on the Social Media team">
-              <p>You see clients you&apos;re assigned to.</p>
+            <HelpSection heading="Everyone else">
+              <p>You see clients you added or are assigned to. CRM Team members can also look up their own department&apos;s clients.</p>
+            </HelpSection>
+            <HelpSection heading="Deleting">
+              <p>Social Media clients: admins, Social Media leads, or a Clients &quot;Delete&quot; permission. Other departments: also whoever added the client. Deleted clients stay in Trash for 30 days.</p>
             </HelpSection>
           </HelpDialog>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {severalDepartments && (
+            <Dropdown
+              value={departmentFilter}
+              onChange={setDepartmentFilter}
+              className="w-48"
+              options={[{ value: "", label: "All departments" }, ...listedDepartments.map(([value, label]) => ({ value, label }))]}
+            />
+          )}
           <div className="relative w-48">
             <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -534,7 +567,7 @@ export function ClientsPageClient() {
                   dragOverId === client.id && draggingId !== client.id && "border-primary/60 bg-accent/40"
                 )}
               >
-                <div className="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                <div className="absolute right-2 top-2 flex items-center gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100">
                   <Tooltip label="Edit">
                     <button
                       type="button"
@@ -548,7 +581,7 @@ export function ClientsPageClient() {
                       <IconPencil className="h-3.5 w-3.5" />
                     </button>
                   </Tooltip>
-                  {isLead && (
+                  {client.canDelete && (
                     <Tooltip label="Delete">
                       <button
                         type="button"
@@ -579,6 +612,9 @@ export function ClientsPageClient() {
                     )}
                   </div>
                   <Badge variant="secondary">{STAGE_LABELS[client.stage] ?? client.stage}</Badge>
+                  {severalDepartments && client.department && (
+                    <p className="w-full truncate text-xs text-muted-foreground">{client.department.name}</p>
+                  )}
                 </div>
               </Card>
             ))}
@@ -593,6 +629,18 @@ export function ClientsPageClient() {
           </DialogHeader>
           <DialogBody>
             <form id="client-form" onSubmit={submitForm} className="flex flex-col gap-3">
+              {isAdmin && (
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="client-department">Department</Label>
+                  <Dropdown
+                    id="client-department"
+                    value={form.departmentId}
+                    onChange={(v) => setForm((f) => ({ ...f, departmentId: v }))}
+                    placeholder="Social Media (default)"
+                    options={departments.map((d) => ({ value: d.id, label: d.name }))}
+                  />
+                </div>
+              )}
               <div className="flex flex-col gap-1.5">
                 <Label htmlFor="client-name">Name</Label>
                 <Input id="client-name" value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} required />
@@ -643,7 +691,7 @@ export function ClientsPageClient() {
         open={!!deleteTarget}
         onOpenChange={(v) => !v && setDeleteTarget(null)}
         title={`Delete ${deleteTarget?.name}?`}
-        description="This moves the client to Trash, where it'll stay recoverable for 30 days before being permanently deleted (along with its platform accounts, content, ad campaigns, and reports)."
+        description={`This moves the client to Trash, where it'll stay recoverable for 30 days before being permanently deleted (along with its ${deleteTarget?.isSocial ? "platform accounts, content, ad campaigns, and reports" : "files"}).`}
         confirmLabel="Delete"
         onConfirm={confirmDelete}
       />

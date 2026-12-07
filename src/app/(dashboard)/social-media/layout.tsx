@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { getSocialMembership, hasSocialMediaAccess } from "@/lib/social-media";
+import { getSocialMembership, hasSocialMediaAccess, crmClientsScopeFor } from "@/lib/social-media";
 import { canManageModule } from "@/lib/module-permissions-store";
 
 /**
@@ -29,7 +29,13 @@ export default async function SocialMediaLayout({ children }: { children: React.
   if (!user) redirect("/login");
 
   const membership = await getSocialMembership(user.id);
-  if (!hasSocialMediaAccess(user, membership) && !(await canManageModule(user, "CLIENTS", "READ"))) redirect("/");
+  if (
+    !hasSocialMediaAccess(user, membership) &&
+    !(await canManageModule(user, "CLIENTS", "READ")) &&
+    !(await crmClientsScopeFor(user))
+  ) {
+    redirect("/");
+  }
 
   return <>{children}</>;
 }

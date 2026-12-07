@@ -156,6 +156,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
           stage: "APPROVAL",
           assignedToId: lead.assignedToId,
           createdById: user.id,
+          departmentId: membership?.departmentIds?.includes(user.departmentId ?? "")
+            ? user.departmentId
+            : (membership?.departmentIds?.[0] ?? null),
           planNotes: `Auto-converted from lead "${lead.name}" on approval.`,
         },
       });

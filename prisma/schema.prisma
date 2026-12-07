@@ -31,6 +31,7 @@ model Department {
   formViewers     FormViewerDepartment[]
   forms           Form[]                 @relation("FormDepartment")
   notes           Note[]
+  socialClients   SocialClient[]
 }
 
 /// A module an admin can individually grant a user full ("admin-equivalent")
@@ -1701,6 +1702,23 @@ model SocialClient {
   /// createdAt so unordered clients still sort consistently.
   folderOrder   Int               @default(0)
 
+  /// Whose client this is. Each department sees its own; only Social Media
+  /// clients (see isSocialClient) get platforms, content, ads and reports.
+  /// Null counts as Social Media, which owned every client before this.
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+
+  /// Project details for the Billing tab (departments outside Social Media).
+  service      String?
+  projectValue Decimal?  @db.Decimal(12, 2)
+  startDate    DateTime? @db.Date
+  deliveryDate DateTime? @db.Date
+  renewalDate  DateTime? @db.Date
+  websiteUrl   String?   @db.VarChar(500)
+  gstNumber    String?
+  address      String?   @db.Text
+  payments     ClientPayment[]
+
   platformAccounts SocialPlatformAccount[]
   contentItems     SocialContentItem[]
   adCampaigns      SocialAdCampaign[]
@@ -1718,7 +1736,34 @@ model SocialClient {
 
   @@index([stage])
   @@index([assignedToId])
+  @@index([departmentId])
   @@index([deletedAt])
+}
+
+/// One part of what a client pays, e.g. the 40% advance, with its invoice.
+model ClientPayment {
+  id       String       @id @default(cuid())
+  clientId String
+  client   SocialClient @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  label    String
+  /// Share of SocialClient.projectValue.
+  percent  Decimal      @db.Decimal(5, 2)
+  position Int          @default(0)
+  dueDate  DateTime?    @db.Date
+  /// A date means the box is ticked.
+  invoiceSentOn DateTime? @db.Date
+  receivedOn    DateTime? @db.Date
+  note          String?   @db.VarChar(500)
+
+  invoiceFileName String?
+  invoiceFilePath String?
+  invoiceData     String? @db.LongText
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([clientId])
+  @@index([invoiceFilePath])
 }
 
 /// A flat (single-level) folder for organizing a client's images — the
