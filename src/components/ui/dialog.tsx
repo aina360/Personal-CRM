@@ -11,6 +11,13 @@ const DialogTrigger = DialogPrimitive.Trigger;
 const DialogPortal = DialogPrimitive.Portal;
 const DialogClose = DialogPrimitive.Close;
 
+/**
+ * True for anything rendered inside a dialog. A modal dialog blocks wheel and
+ * touch scrolling everywhere outside itself, which includes a popover portaled
+ * to the page body, so such a popover has to be modal too to stay scrollable.
+ */
+const InDialogContext = React.createContext(false);
+
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -43,7 +50,7 @@ const DialogContent = React.forwardRef<
       )}
       {...props}
     >
-      {children}
+      <InDialogContext.Provider value={true}>{children}</InDialogContext.Provider>
       <Tooltip label="Close" side="bottom" wrapperClassName="absolute right-4 top-4 z-20">
         <DialogPrimitive.Close className="rounded-sm opacity-70 transition-opacity hover:opacity-100 focus:outline-none">
           <IconX className="h-4 w-4" />
@@ -127,4 +134,5 @@ export {
   DialogFooter,
   DialogTitle,
   DialogDescription,
+  InDialogContext,
 };

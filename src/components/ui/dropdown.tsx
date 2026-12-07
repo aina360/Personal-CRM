@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { IconCheck, IconChevronDown } from "@/components/icons";
+import { InDialogContext } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
 export interface DropdownOption {
@@ -53,9 +54,11 @@ export function Dropdown({
 }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
+  // Without this a long list inside a dialog can't be scrolled — see InDialogContext.
+  const inDialog = useContext(InDialogContext);
 
   return (
-    <Popover.Root open={open} onOpenChange={setOpen}>
+    <Popover.Root open={open} onOpenChange={setOpen} modal={inDialog}>
       <Popover.Trigger asChild>
         <button
           id={id}
