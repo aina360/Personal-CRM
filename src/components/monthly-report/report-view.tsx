@@ -15,6 +15,7 @@ import { useToast } from "@/components/providers/toast-provider";
 import { istDateKey } from "@/lib/attendance";
 import { labelOf, REPORT_PLATFORMS, REPORT_STATUSES, REPORT_TYPES, type ReportStatus } from "@/lib/monthly-report";
 import { CalendarGrid } from "@/components/monthly-report/calendar-grid";
+import { DownloadMenu } from "@/components/monthly-report/download-menu";
 import { EntryDialog } from "@/components/monthly-report/entry-dialog";
 import { PlanDialog } from "@/components/monthly-report/plan-dialog";
 import type { PostLine, ReportClient, ReportEntry } from "@/components/monthly-report/types";
@@ -45,7 +46,7 @@ function Stat({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-export function MonthlyReportView() {
+export function MonthlyReportView({ canDownload }: { canDownload: boolean }) {
   const toast = useToast();
   const today = istDateKey();
   const [year, setYear] = useState(today.slice(0, 4));
@@ -144,6 +145,7 @@ export function MonthlyReportView() {
               Content plan
             </Button>
           )}
+          {canDownload && <DownloadMenu year={year} month={month} monthLabel={MONTHS[Number(month) - 1].label} clientId={selected?.id ?? null} />}
           {canCreate && (
             <>
               <Button type="button" variant="outline" disabled={creating || (!!selected && !selected.canCreate)} onClick={createMonth}>
