@@ -6,6 +6,7 @@ import { getCrmMembership, hasCrmAccess, isCrmLead } from "@/lib/crm-team";
 import { hasAnyFormAccess } from "@/lib/forms";
 import { getUserModulePermissions } from "@/lib/module-permissions-store";
 import { hasCommandCentreAccess } from "@/lib/mfd/actor";
+import { getWebsiteAccess } from "@/lib/websites-access";
 import { DashboardShell } from "@/components/layout/dashboard-shell";
 import { SocketProvider } from "@/components/providers/socket-provider";
 import { SearchProvider } from "@/components/providers/search-provider";
@@ -18,7 +19,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // reads another's result — but this layout wraps every dashboard route, so
   // running them one at a time taxed every single page load with the sum of
   // all five round trips instead of just the slowest one. Parallelized.
-  const [membership, crmMembership, canViewForms, managedModules, hasCommandCentre] = await Promise.all([
+  const [membership, crmMembership, canViewForms, managedModules, hasCommandCentre, websiteAccess] = await Promise.all([
     // Computed server-side, same as isAdmin, so the sidebar renders correctly
     // on first paint — still needed for the Quotations exclusion below, even
     // though Social Media itself no longer has a nav entry point at all.
@@ -37,6 +38,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
     isAdmin(user) ? Promise.resolve([]) : getUserModulePermissions(user.id),
     // The MFD Command Centre: company admins, or anyone with a Command Centre role.
     hasCommandCentreAccess(user.id, user.role).catch(() => false),
+    // Websites: admins, the Software department, and Permission Manager grants.
+    getWebsiteAccess(user),
   ]);
 
   const restrictToSocialMedia = isSocialMediaOnlyUser(user, membership);
@@ -58,6 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           isCrmLead={crmTeamLead}
           canViewForms={canViewForms}
           hasCommandCentre={hasCommandCentre}
+          hasWebsites={websiteAccess.canRead}
           managedModules={managedModules}
           userId={user.id}
           name={user.name}

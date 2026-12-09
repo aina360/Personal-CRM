@@ -24,6 +24,7 @@ export function DashboardShell({
   isCrmLead,
   canViewForms,
   hasCommandCentre,
+  hasWebsites,
   managedModules,
   userId,
   name,
@@ -38,6 +39,7 @@ export function DashboardShell({
   isCrmLead: boolean;
   canViewForms: boolean;
   hasCommandCentre: boolean;
+  hasWebsites: boolean;
   managedModules: ManagedModule[];
   userId: string;
   name: string;
@@ -96,6 +98,7 @@ export function DashboardShell({
         isCrmLead={isCrmLead}
         canViewForms={canViewForms}
         hasCommandCentre={hasCommandCentre}
+        hasWebsites={hasWebsites}
         managedModules={managedModules}
         collapsed={collapsed}
         onToggle={toggle}
@@ -128,6 +131,7 @@ export function DashboardShell({
           isCrmLead={isCrmLead}
           canViewForms={canViewForms}
           hasCommandCentre={hasCommandCentre}
+          hasWebsites={hasWebsites}
           managedModules={managedModules}
           collapsed={false}
           onToggle={() => setMobileOpen(false)}

@@ -37,6 +37,7 @@ import {
   IconCake,
   IconWallet,
   IconCalendar,
+  IconMonitor,
   IconLayoutGrid,
   IconShield,
   IconSliders,
@@ -131,6 +132,8 @@ const clientsNavItem: NavItem = { href: "/clients", label: "Clients", icon: Icon
  * Department Admin, or a Permission Manager grant), so it shouldn't render
  * under that heading for someone who is none of those.
  */
+const websitesNavItem: NavItem = { href: "/websites", label: "Websites", icon: IconMonitor, group: "workspace" };
+
 const monthlyReportNavItem: NavItem = { href: "/monthly-report", label: "Client Monthly Report", icon: IconCalendar, group: "workspace" };
 
 const teamNavItem: NavItem = { href: "/social-media/team", label: "Social Media Team", icon: IconUsers, group: "workspace" };
@@ -216,6 +219,7 @@ const BLOCKABLE_HREF_MODULE: Partial<Record<string, ManagedModule>> = {
   "/clients": "CLIENTS",
   "/expenses": "EXPENSES",
   "/monthly-report": "MONTHLY_REPORT",
+  "/websites": "WEBSITES",
   "/notes": "NOTES",
 };
 
@@ -626,6 +630,7 @@ export function Sidebar({
   isCrmLead,
   canViewForms,
   hasCommandCentre,
+  hasWebsites,
   managedModules,
   collapsed,
   onToggle,
@@ -641,6 +646,7 @@ export function Sidebar({
   isCrmLead: boolean;
   canViewForms: boolean;
   hasCommandCentre: boolean;
+  hasWebsites: boolean;
   managedModules: ManagedModule[];
   collapsed: boolean;
   onToggle: () => void;
@@ -823,6 +829,12 @@ export function Sidebar({
   // the separate client accounts list.
   if (isAdmin) {
     insertAfter("/leads", { ...clientsNavItem, label: "Department Clients" });
+  }
+
+  // Websites: admins, the Software department, and anyone granted it in the
+  // Permission Manager (the server works that out, see getWebsiteAccess).
+  if (isAdmin || hasWebsites) {
+    insertAfter("/projects", websitesNavItem);
   }
 
   // Client Monthly Report: admins, Social Media team members, and anyone

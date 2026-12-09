@@ -60,6 +60,10 @@ enum ManagedModule {
   CALLS
   /// Client Monthly Report: date-wise content entries per Social Media client.
   MONTHLY_REPORT
+  /// Websites: the sites the Software department builds and hosts. Members of a
+  /// software/website department have it without a grant; this widens it to
+  /// anyone else (see src/lib/websites-access.ts).
+  WEBSITES
 }
 
 /// A personal note. Visibility is its own fixed 3-tier floor (Admin/Super
@@ -283,6 +287,7 @@ model User {
   birthdayGifts         BirthdayGift[]         @relation("BirthdayGiftFor")
   reportEntriesCreated  ClientReportEntry[]    @relation("ClientReportCreatedBy")
   reportEntriesUpdated  ClientReportEntry[]    @relation("ClientReportUpdatedBy")
+  websitesCreated       Website[]              @relation("WebsiteCreatedBy")
   birthdayGiftReminders BirthdayGiftReminder[]
   birthdayWishesSent    BirthdayWishSent[]
   attendance            Attendance[]           @relation("AttendanceUser")
@@ -4402,6 +4407,29 @@ model ClientReportPost {
   position  Int                @default(0)
 
   @@index([entryId])
+}
+
+enum WebsiteStatus {
+  DEPLOYED
+  WAITING_FOR_APPROVAL
+  CLIENT_SENDING_DOMAIN_DETAILS
+}
+
+/// A website the Software department builds and hosts for a company.
+model Website {
+  id                 String        @id @default(cuid())
+  companyName        String        @db.VarChar(190)
+  websiteUrl         String?       @db.VarChar(500)
+  status             WebsiteStatus @default(WAITING_FOR_APPROVAL)
+  /// The date the Hostinger hosting is due for renewal.
+  hostingRenewalDate DateTime?     @db.Date
+  createdById        String
+  createdBy          User          @relation("WebsiteCreatedBy", fields: [createdById], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([status])
+  @@index([hostingRenewalDate])
 }
 
 /// An Admin's edit of one client message (M01, M02, …). A message nobody has

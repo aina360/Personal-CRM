@@ -87,7 +87,7 @@ const NOISY_FIELDS = new Set(["updatedAt", "lastSeenAt", "lastReadAt", "password
 export function describeRecord(data: unknown): string | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
-  for (const key of ["name", "title", "quotationNumber", "invoiceNumber", "email", "subject"]) {
+  for (const key of ["name", "title", "companyName", "quotationNumber", "invoiceNumber", "email", "subject"]) {
     const v = d[key];
     if (typeof v === "string" && v.trim()) return v.trim();
   }
