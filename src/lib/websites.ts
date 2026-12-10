@@ -136,14 +136,12 @@ export interface WebsiteAccess {
  *
  * - Admins: everything.
  * - A Permission Manager block removes everything.
- * - Members of the Software department can see, add and edit websites; deleting
- *   one is for their department's Admin.
+ * - Members of the Software department can see, add, edit and delete websites.
  * - A Permission Manager grant gives exactly the actions ticked, and holding any
  *   of them lets the person open the list.
  */
 export function websiteAccess(who: {
   isAdmin: boolean;
-  isDepartmentAdmin: boolean;
   inSoftwareDepartment: boolean;
   blocked: boolean;
   grant: { canCreate: boolean; canRead: boolean; canUpdate: boolean; canDelete: boolean } | null;
@@ -156,6 +154,6 @@ export function websiteAccess(who: {
     canRead: member || !!g?.canRead || !!g?.canCreate || !!g?.canUpdate || !!g?.canDelete,
     canCreate: member || !!g?.canCreate,
     canUpdate: member || !!g?.canUpdate,
-    canDelete: (member && who.isDepartmentAdmin) || !!g?.canDelete,
+    canDelete: member || !!g?.canDelete,
   };
 }

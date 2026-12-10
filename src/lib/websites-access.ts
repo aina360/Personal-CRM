@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import type { PermissionUser } from "@/lib/permissions";
-import { isAdmin, isDepartmentAdmin } from "@/lib/permissions";
+import { isAdmin } from "@/lib/permissions";
 import { isSoftwareDepartment, websiteAccess, type WebsiteAccess } from "@/lib/websites";
 import { keyFromDate } from "@/lib/attendance";
 import type { Prisma } from "@/generated/prisma/client";
@@ -15,7 +15,6 @@ export async function getWebsiteAccess(user: PermissionUser & { department?: { n
       });
   return websiteAccess({
     isAdmin: isAdmin(user),
-    isDepartmentAdmin: isDepartmentAdmin(user),
     inSoftwareDepartment: isSoftwareDepartment(user.department),
     blocked: !!row?.blocked,
     grant: row,

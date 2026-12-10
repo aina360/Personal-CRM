@@ -3,7 +3,6 @@ import { customStatuses, daysUntil, isSoftwareDepartment, normalizeStatus, norma
 
 const who = (over: Partial<Parameters<typeof websiteAccess>[0]> = {}) => ({
   isAdmin: false,
-  isDepartmentAdmin: false,
   inSoftwareDepartment: false,
   blocked: false,
   grant: null,
@@ -66,13 +65,11 @@ describe("websiteAccess", () => {
   it("gives admins everything", () => {
     expect(websiteAccess(who({ isAdmin: true }))).toEqual({ canRead: true, canCreate: true, canUpdate: true, canDelete: true });
   });
-  it("lets the Software department see, add and edit, but only its Admin delete", () => {
-    expect(websiteAccess(who({ inSoftwareDepartment: true }))).toEqual({ canRead: true, canCreate: true, canUpdate: true, canDelete: false });
-    expect(websiteAccess(who({ inSoftwareDepartment: true, isDepartmentAdmin: true })).canDelete).toBe(true);
+  it("lets the Software department see, add, edit and delete", () => {
+    expect(websiteAccess(who({ inSoftwareDepartment: true }))).toEqual({ canRead: true, canCreate: true, canUpdate: true, canDelete: true });
   });
-  it("gives other departments nothing, even their Admin", () => {
+  it("gives other departments nothing", () => {
     expect(websiteAccess(who())).toEqual(none);
-    expect(websiteAccess(who({ isDepartmentAdmin: true }))).toEqual(none);
   });
   it("follows a Permission Manager grant, and any ticked action opens the list", () => {
     const grant = { canCreate: false, canRead: false, canUpdate: true, canDelete: false };
