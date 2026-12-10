@@ -28,6 +28,7 @@ export const websiteSelect = {
   websiteUrl: true,
   status: true,
   hostingRenewalDate: true,
+  notes: true,
 } satisfies Prisma.WebsiteSelect;
 
 type WebsiteRow = Prisma.WebsiteGetPayload<{ select: typeof websiteSelect }>;

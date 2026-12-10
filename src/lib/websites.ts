@@ -15,7 +15,27 @@ export const WEBSITE_STATUSES = [
 
 export type WebsiteStatusValue = (typeof WEBSITE_STATUSES)[number]["value"];
 
+/** A standard status shows its label; a custom one is already the text someone typed. */
 export const websiteStatusLabel = (value: string) => WEBSITE_STATUSES.find((s) => s.value === value)?.label ?? value;
+
+export const MAX_CUSTOM_STATUS = 60;
+
+/**
+ * What gets stored for a status. Someone can type their own under "Other"; if what
+ * they typed is a standard status (by name or code, any case) it is stored as that
+ * standard one, so "deployed" and "Deployed" never become two different statuses.
+ */
+export function normalizeStatus(input: string): string {
+  const text = input.trim().replace(/\s+/g, " ");
+  const standard = WEBSITE_STATUSES.find((s) => s.value === text.toUpperCase() || s.label.toLowerCase() === text.toLowerCase());
+  return standard ? standard.value : text;
+}
+
+/** The custom statuses in use, each once, for the "Other" choices people can pick again. */
+export function customStatuses(statuses: string[]): string[] {
+  const standard = new Set<string>(WEBSITE_STATUSES.map((s) => s.value));
+  return [...new Set(statuses.filter((s) => !standard.has(s)))].sort((a, b) => a.localeCompare(b));
+}
 
 /**
  * Departments are admin-named, so "the Software department" is any whose name
@@ -65,12 +85,23 @@ export const websiteBodySchema = z.object({
       if (!url) ctx.addIssue({ code: "custom", message: "Enter a valid website address, like example.com" });
       return url;
     }),
-  status: z.enum(WEBSITE_STATUSES.map((s) => s.value) as [WebsiteStatusValue, ...WebsiteStatusValue[]]),
+  status: z
+    .string()
+    .transform(normalizeStatus)
+    .refine((v) => v.length > 0, "Choose a status or type your own")
+    .refine((v) => v.length <= MAX_CUSTOM_STATUS, `A status can be at most ${MAX_CUSTOM_STATUS} characters`),
   hostingRenewalDate: z
     .string()
     .nullable()
     .optional()
     .refine((v) => !v || isDateKey(v), "Invalid renewal date")
+    .transform((v) => v || null),
+  notes: z
+    .string()
+    .trim()
+    .max(3000)
+    .nullable()
+    .optional()
     .transform((v) => v || null),
 });
 

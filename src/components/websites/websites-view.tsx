@@ -13,7 +13,7 @@ import { SkeletonTable } from "@/components/ui/skeleton";
 import { IconExternalLink, IconPencil, IconPlus, IconTrash } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { istDateKey } from "@/lib/attendance";
-import { renewalNote, WEBSITE_STATUSES, websiteStatusLabel, type WebsiteAccess } from "@/lib/websites";
+import { customStatuses as customStatusesOf, renewalNote, WEBSITE_STATUSES, websiteStatusLabel, type WebsiteAccess } from "@/lib/websites";
 import type { WebsiteRecord } from "@/lib/websites-access";
 import { WebsiteDialog } from "@/components/websites/website-dialog";
 
@@ -38,6 +38,11 @@ function SiteLink({ url }: { url: string | null }) {
       <IconExternalLink className="h-3.5 w-3.5 shrink-0" />
     </a>
   );
+}
+
+/** A website's note, kept short in the list (the full text is in Edit). */
+function Note({ text }: { text: string | null }) {
+  return text ? <p className="mt-0.5 line-clamp-2 max-w-xs whitespace-pre-line text-xs font-normal text-muted-foreground">{text}</p> : null;
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -83,11 +88,12 @@ export function WebsitesView() {
   }, [load]);
 
   const access = data?.access;
+  const customStatuses = useMemo(() => customStatusesOf((data?.websites ?? []).map((w) => w.status)), [data]);
   const websites = useMemo(() => {
     const term = search.trim().toLowerCase();
     return (data?.websites ?? [])
       .filter((w) => status === ALL || w.status === status)
-      .filter((w) => !term || w.companyName.toLowerCase().includes(term) || (w.websiteUrl ?? "").toLowerCase().includes(term))
+      .filter((w) => !term || [w.companyName, w.websiteUrl, w.notes].some((v) => (v ?? "").toLowerCase().includes(term)))
       // Renewal soonest first, so what needs paying next is on top; no date goes last.
       .sort((a, b) => (a.hostingRenewalDate ?? "9999").localeCompare(b.hostingRenewalDate ?? "9999") || a.companyName.localeCompare(b.companyName));
   }, [data, status, search]);
@@ -124,8 +130,8 @@ export function WebsitesView() {
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center">
-        <Input className="w-full sm:w-64" type="search" placeholder="Search company or URL…" aria-label="Search websites" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <Dropdown size="sm" className="w-full sm:w-64" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...WEBSITE_STATUSES]} />
+        <Input className="w-full sm:w-64" type="search" placeholder="Search company, URL or notes…" aria-label="Search websites" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <Dropdown size="sm" className="w-full sm:w-64" value={status} onChange={setStatus} options={[{ value: ALL, label: "All statuses" }, ...WEBSITE_STATUSES, ...customStatuses.map((s) => ({ value: s, label: s }))]} />
       </div>
 
       {!data ? (
@@ -143,7 +149,10 @@ export function WebsitesView() {
               {websites.map((w) => (
                 <li key={w.id} className="flex items-start justify-between gap-3 p-4">
                   <div className="flex min-w-0 flex-col items-start gap-1.5 text-sm">
-                    <p className="font-medium">{w.companyName}</p>
+                    <div>
+                      <p className="font-medium">{w.companyName}</p>
+                      <Note text={w.notes} />
+                    </div>
                     <SiteLink url={w.websiteUrl} />
                     <StatusBadge status={w.status} />
                     <div className="mt-0.5">
@@ -169,7 +178,10 @@ export function WebsitesView() {
                 <tbody>
                   {websites.map((w) => (
                     <tr key={w.id} className="border-b border-border/50 align-top last:border-0">
-                      <td className="min-w-40 px-4 py-3 font-medium">{w.companyName}</td>
+                      <td className="min-w-40 px-4 py-3">
+                        <p className="font-medium">{w.companyName}</p>
+                        <Note text={w.notes} />
+                      </td>
                       <td className="min-w-52 px-4 py-3">
                         <SiteLink url={w.websiteUrl} />
                       </td>
@@ -189,7 +201,7 @@ export function WebsitesView() {
         </Card>
       )}
 
-      {open && <WebsiteDialog website={open.website} onClose={() => setOpen(null)} onSaved={load} />}
+      {open && <WebsiteDialog website={open.website} customStatuses={customStatuses} onClose={() => setOpen(null)} onSaved={load} />}
       <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(v) => !v && setDeleteTarget(null)}

@@ -4409,20 +4409,17 @@ model ClientReportPost {
   @@index([entryId])
 }
 
-enum WebsiteStatus {
-  DEPLOYED
-  WAITING_FOR_APPROVAL
-  CLIENT_SENDING_DOMAIN_DETAILS
-}
-
 /// A website the Software department builds and hosts for a company.
 model Website {
   id                 String        @id @default(cuid())
   companyName        String        @db.VarChar(190)
   websiteUrl         String?       @db.VarChar(500)
-  status             WebsiteStatus @default(WAITING_FOR_APPROVAL)
+  /// One of the standard codes (DEPLOYED, WAITING_FOR_APPROVAL, CLIENT_SENDING_DOMAIN_DETAILS)
+  /// or any text someone typed under "Other" — see src/lib/websites.ts.
+  status             String        @default("WAITING_FOR_APPROVAL") @db.VarChar(100)
   /// The date the Hostinger hosting is due for renewal.
   hostingRenewalDate DateTime?     @db.Date
+  notes              String?       @db.Text
   createdById        String
   createdBy          User          @relation("WebsiteCreatedBy", fields: [createdById], references: [id])
   createdAt          DateTime      @default(now())
