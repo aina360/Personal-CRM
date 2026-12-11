@@ -8,10 +8,12 @@ import { moduleAccessScope, isModuleBlocked } from "@/lib/module-permissions-sto
 import { parsePageParams } from "@/lib/pagination";
 import { parseFilterParam } from "@/lib/filter-utils";
 import { meetingListWhere } from "@/lib/meetings";
+import { canPickMeetingClient } from "@/lib/meeting-clients";
 
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
   attendees: { select: { id: true, name: true, email: true }, orderBy: { name: "asc" as const } },
+  client: { select: { id: true, name: true } },
 };
 
 /**
@@ -83,6 +85,7 @@ const bodySchema = z.object({
   status: z.enum(["SCHEDULED", "COMPLETED", "CANCELLED"]).optional().default("SCHEDULED"),
   attendeeIds: z.array(z.string()).optional().default([]),
   remindAt: z.string().optional().nullable(),
+  clientId: z.string().optional().nullable(),
 });
 
 export async function POST(req: NextRequest) {
@@ -106,8 +109,13 @@ export async function POST(req: NextRequest) {
     if (Number.isNaN(remindAt.getTime())) return NextResponse.json({ error: "Invalid reminder time" }, { status: 400 });
   }
 
+  if (d.clientId && !(await canPickMeetingClient(user, d.clientId))) {
+    return NextResponse.json({ error: "That client isn't available to you" }, { status: 400 });
+  }
+
   const meeting = await db.meeting.create({
     data: {
+      clientId: d.clientId || null,
       title: d.title,
       description: d.description || null,
       location: d.location || null,

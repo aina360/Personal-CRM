@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { isAdmin, type PermissionUser } from "@/lib/permissions";
-import { canAccessSocialClient, canDeleteSocialClient, isSocialMediaLead, isSocialMediaOnlyUser, pickSocialDepartmentIds, socialClientListWhere, type SocialMembership } from "@/lib/social-media-permissions";
+import { canAccessSocialClient, canDeleteSocialClient, hasSocialMediaAccess, isSocialMediaLead, isSocialMediaOnlyUser, pickSocialDepartmentIds, socialClientListWhere, type SocialMembership } from "@/lib/social-media-permissions";
 import { moduleAccessScope, isModuleBlocked, getHiddenModules, canManageModule } from "@/lib/module-permissions-store";
 import type { ModuleAction } from "@/lib/module-permissions";
 import { getTeamMembershipBySlug, getTeamUserIdsBySlug, broadcastTeamChangeBySlug } from "@/lib/teams";
@@ -127,6 +127,24 @@ export async function crmClientsScopeFor(user: PermissionUser): Promise<{ depart
   const membership = await getCrmMembership(user.id);
   if (!hasCrmAccess(user, membership)) return null;
   return user.departmentId ? { departmentId: user.departmentId } : null;
+}
+
+/**
+ * Which clients this person sees on the Clients page, as a Prisma filter plus their Social Media
+ * membership, or null when the Clients module isn't theirs at all. One place for the rule so the
+ * Clients list and anything that offers a client to pick (the meeting form) always agree.
+ *
+ * The company-wide "Sidebar modules" hide (Admin > Settings) only ever suppresses the grant- and
+ * CRM-Team-based scope — a genuine Social Media team member's own membership access is never subject
+ * to it.
+ */
+export async function visibleClientsFor(user: PermissionUser) {
+  if (await isModuleBlocked(user, "CLIENTS")) return null;
+  const membership = await getSocialMembership(user.id);
+  const hidden = !isAdmin(user) && (await getHiddenModules()).includes("clients");
+  const clientsScope = hidden ? null : (await moduleAccessScope(user, "CLIENTS", "READ")) ?? (await crmClientsScopeFor(user));
+  if (!hasSocialMediaAccess(user, membership) && clientsScope === null) return null;
+  return { membership, where: socialClientListWhere(user, membership, clientsScope) };
 }
 
 /**

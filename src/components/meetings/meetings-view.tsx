@@ -52,6 +52,7 @@ interface Meeting {
   status: MeetingStatus;
   organizer: MeetingUser;
   attendees: MeetingUser[];
+  client?: { id: string; name: string } | null;
   remindAt: string | null;
   createdAt: string;
 }
@@ -637,6 +638,11 @@ function MeetingCard({
           {end ? ` – ${format(end, "h:mm a")}` : ""}
         </span>
       </div>
+      {m.client && (
+        <p className="truncate text-sm text-muted-foreground">
+          🤝 Client: <span className="font-medium text-foreground">{m.client.name}</span>
+        </p>
+      )}
       {m.location && (
         <p className="truncate text-sm text-muted-foreground">
           📍 {isLink(m.location) ? <span className="text-primary underline">{m.location}</span> : m.location}
@@ -680,7 +686,36 @@ function MeetingDialog({
   const [remindAt, setRemindAt] = useState<Date | null>(meeting?.remindAt ? parseISO(meeting.remindAt) : null);
   const [status, setStatus] = useState<MeetingStatus>(meeting?.status ?? "SCHEDULED");
   const [attendeeIds, setAttendeeIds] = useState<Set<string>>(new Set(meeting?.attendees.map((a) => a.id) ?? []));
+  const [clientId, setClientId] = useState(meeting?.client?.id ?? "");
+  const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
   const [saving, setSaving] = useState(false);
+
+  // Read fresh every time the form opens, so a client added a moment ago is already in the list.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/meetings/clients", { cache: "no-store" });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok) setClients(data.clients ?? []);
+      } catch {
+        // The dropdown just stays empty; the rest of the form still works.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const clientOptions = useMemo(() => {
+    const options = [{ value: "", label: "No client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))];
+    // A meeting keeps showing its client even if this person can no longer pick it from the list.
+    if (meeting?.client && !clients.some((c) => c.id === meeting.client!.id)) {
+      options.push({ value: meeting.client.id, label: meeting.client.name });
+    }
+    return options;
+  }, [clients, meeting]);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   async function save() {
@@ -696,6 +731,7 @@ function MeetingDialog({
         startsAt: startsAt.toISOString(),
         endsAt: endsAt ? endsAt.toISOString() : null,
         attendeeIds: [...attendeeIds],
+        clientId: clientId || null,
         status,
         remindAt: remindAt ? remindAt.toISOString() : null,
       };
@@ -760,6 +796,18 @@ function MeetingDialog({
                 <Label>Ends (optional)</Label>
                 <DateTimePicker value={endsAt} onChange={setEndsAt} placeholder="—" clearable onClear={() => setEndsAt(null)} />
               </div>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <Label>Client</Label>
+              <Dropdown
+                value={clientId}
+                disabled={readOnly}
+                onChange={setClientId}
+                options={clientOptions}
+                placeholder="No client"
+                emptyMessage="No clients yet"
+              />
             </div>
 
             <div className="flex flex-col gap-1.5">

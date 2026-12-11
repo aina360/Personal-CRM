@@ -1325,6 +1325,9 @@ model Meeting {
   organizerId    String
   organizer      User         @relation("MeetingOrganizer", fields: [organizerId], references: [id])
   attendees      User[]       @relation("MeetingAttendees")
+  /// The client this meeting is with, picked from the Clients list (optional).
+  clientId       String?
+  client         SocialClient? @relation("MeetingClient", fields: [clientId], references: [id], onDelete: SetNull)
   /// When set, a cron-driven route notifies the organizer + every attendee
   /// (toast/bell + OS push) once this time passes — see send-reminders/route.ts.
   remindAt       DateTime?
@@ -1341,6 +1344,7 @@ model Meeting {
 
   @@index([startsAt])
   @@index([organizerId])
+  @@index([clientId])
   @@index([remindAt])
   @@index([deletedAt])
 }
@@ -1733,6 +1737,7 @@ model SocialClient {
   folders          SocialClientFolder[]
   contentPlan      ClientContentPlan?
   reportEntries    ClientReportEntry[]
+  meetings         Meeting[]          @relation("MeetingClient")
 
   /// Soft delete for the Trash module — see Lead.deletedAt for the full reasoning.
   deletedAt   DateTime?

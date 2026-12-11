@@ -2,29 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { getSocialMembership, hasSocialMediaAccess, crmClientsScopeFor, getSocialDepartmentIds, logSocialClientActivity, broadcastSocialChange, socialClientDeleteChecker } from "@/lib/social-media";
-import { isSocialClient, socialClientListWhere } from "@/lib/social-media-permissions";
-import { canManageModule, moduleAccessScope, isModuleBlocked, getHiddenModules } from "@/lib/module-permissions-store";
+import { getSocialMembership, hasSocialMediaAccess, visibleClientsFor, getSocialDepartmentIds, logSocialClientActivity, broadcastSocialChange, socialClientDeleteChecker } from "@/lib/social-media";
+import { isSocialClient } from "@/lib/social-media-permissions";
+import { canManageModule, isModuleBlocked, getHiddenModules } from "@/lib/module-permissions-store";
 import { isAdmin } from "@/lib/permissions";
 import { notifyAndPush } from "@/lib/notify";
 
 export async function GET() {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (await isModuleBlocked(user, "CLIENTS")) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-
-  const membership = await getSocialMembership(user.id);
-  // The company-wide "Sidebar modules" hide (Admin > Settings) only ever
-  // suppresses the grant- and CRM-Team-based scope below — a genuine Social
-  // Media team member's own `membership` access is never subject to it.
-  const hidden = !isAdmin(user) && (await getHiddenModules()).includes("clients");
-  const clientsScope = hidden ? null : (await moduleAccessScope(user, "CLIENTS", "READ")) ?? (await crmClientsScopeFor(user));
-  if (!hasSocialMediaAccess(user, membership) && clientsScope === null) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
+  const access = await visibleClientsFor(user);
+  if (!access) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const { membership, where } = access;
 
   const clients = await db.socialClient.findMany({
-    where: socialClientListWhere(user, membership, clientsScope),
+    where,
     include: {
       assignedTo: { select: { id: true, name: true } },
       createdBy: { select: { id: true, name: true } },

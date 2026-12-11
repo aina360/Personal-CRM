@@ -8,6 +8,7 @@ import { canManageMeeting } from "@/lib/meetings";
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
   attendees: { select: { id: true, name: true, email: true }, orderBy: { name: "asc" as const } },
+  client: { select: { id: true, name: true } },
 };
 
 /**
@@ -36,6 +37,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       title: `${existing.title} (Copy)`,
       description: existing.description,
       location: existing.location,
+      clientId: existing.clientId,
       startsAt: existing.startsAt,
       endsAt: existing.endsAt,
       status: "SCHEDULED",

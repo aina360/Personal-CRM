@@ -7,10 +7,12 @@ import { notifyAndPush } from "@/lib/notify";
 import { combinedTeamScopeFor } from "@/lib/team-scope";
 import { moduleAccessScope, isModuleBlocked } from "@/lib/module-permissions-store";
 import { canManageMeeting as canManage } from "@/lib/meetings";
+import { canPickMeetingClient } from "@/lib/meeting-clients";
 
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
   attendees: { select: { id: true, name: true, email: true }, orderBy: { name: "asc" as const } },
+  client: { select: { id: true, name: true } },
 };
 
 const patchSchema = z.object({
@@ -22,6 +24,7 @@ const patchSchema = z.object({
   status: z.enum(["SCHEDULED", "COMPLETED", "CANCELLED"]).optional(),
   attendeeIds: z.array(z.string()).optional(),
   remindAt: z.string().nullable().optional(),
+  clientId: z.string().nullable().optional(),
 });
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -91,6 +94,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   }
 
   const data: Record<string, unknown> = {};
+  if (d.clientId !== undefined) {
+    // Keeping the client a meeting already has never needs the editor to see it; only a change is checked.
+    const current = await db.meeting.findUnique({ where: { id }, select: { clientId: true } });
+    if (d.clientId && d.clientId !== current?.clientId && !(await canPickMeetingClient(user, d.clientId))) {
+      return NextResponse.json({ error: "That client isn't available to you" }, { status: 400 });
+    }
+    data.clientId = d.clientId || null;
+  }
   if (d.title !== undefined) data.title = d.title;
   if (d.description !== undefined) data.description = d.description || null;
   if (d.location !== undefined) data.location = d.location || null;
