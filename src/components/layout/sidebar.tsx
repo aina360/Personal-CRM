@@ -48,6 +48,13 @@ import {
   IconNotes,
   IconPencil,
   IconTrash,
+  IconBarChart,
+  IconCoffee,
+  IconShare,
+  IconMegaphone,
+  IconSettings,
+  IconListView,
+  IconBuildingCog,
 } from "@/components/icons";
 import { Tooltip } from "@/components/ui/tooltip";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -59,19 +66,54 @@ import { cn } from "@/lib/utils";
 const EASE = [0.16, 1, 0.3, 1] as const;
 
 /**
- * The four fixed groups the sidebar organizes every nav item into, in this
- * display order. "group" lives on the NavItem itself (set at definition time
+ * The fixed groups the sidebar organizes every nav item into, in this
+ * display order — by line of business, the way a team actually works:
+ * everyday collaboration, winning work, delivering it, money, your own HR
+ * self-service, then administration. "group" lives on the NavItem itself (set at definition time
  * below) rather than being inferred from href, so where an ad-hoc/conditional
  * item (Clients, Calls, Websites, …) lands is an explicit,
  * one-place decision.
  */
-type SidebarGroupKey = "workspace" | "finance" | "mywork" | "admin";
+type SidebarGroupKey = "workspace" | "sales" | "delivery" | "finance" | "mywork" | "admin";
 const SIDEBAR_GROUPS: { key: SidebarGroupKey; title: string }[] = [
   { key: "workspace", title: "Workspace" },
+  { key: "sales", title: "Sales & CRM" },
+  { key: "delivery", title: "Delivery" },
   { key: "finance", title: "Finance" },
-  { key: "mywork", title: "My Work" },
+  { key: "mywork", title: "Personal" },
   { key: "admin", title: "Administration" },
 ];
+
+/**
+ * The default order of links inside each section, whichever rule below added
+ * them (team membership, a grant, admin). A person's own drag-to-reorder still
+ * wins over this; anything not listed keeps its insertion order at the end.
+ */
+const DEFAULT_NAV_ORDER: string[] = [
+  // Workspace
+  "/", "/messages", "/meetings", "/notes",
+  // Sales & CRM
+  "/leads", "/whatsapp", "/calls", "/clients", "/forms", "/crm/team",
+  // Delivery
+  "/tasks", "/projects", "/websites", "/monthly-report", "/social-media/team",
+  // Finance
+  "/quotations", "/invoices", "/expenses",
+  // Personal
+  "/attendance", "/leave", "/birthdays", "/passwords", "/activity", "/trash",
+  // Administration: people, approvals, records, messaging, system
+  "/admin/users", "/admin/departments", "/teams", "/admin/permissions",
+  "/admin/attendance", "/admin/leave", "/admin/expenses",
+  "/admin/clients",
+  "/admin/email", "/admin/whatsapp", "/admin/stage-messages", "/admin/birthdays",
+  "/admin/logs",
+];
+const DEFAULT_NAV_RANK = new Map(DEFAULT_NAV_ORDER.map((href, i) => [href, i]));
+
+function sortByDefaultOrder(items: NavItem[]): NavItem[] {
+  const rank = (item: NavItem) => DEFAULT_NAV_RANK.get(item.href) ?? Number.MAX_SAFE_INTEGER;
+  // Array.prototype.sort is stable, so unlisted items keep their relative order.
+  return [...items].sort((a, b) => rank(a) - rank(b));
+}
 const SIDEBAR_GROUP_KEYS = SIDEBAR_GROUPS.map((g) => g.key);
 
 interface NavItem {
@@ -83,9 +125,9 @@ interface NavItem {
 
 const mainNav: NavItem[] = [
   { href: "/", label: "Dashboard", icon: IconDashboard, group: "workspace" },
-  { href: "/leads", label: "Leads", icon: IconLeads, group: "workspace" },
-  { href: "/tasks", label: "Tasks", icon: IconTasks, group: "workspace" },
-  { href: "/projects", label: "Projects", icon: IconProjects, group: "workspace" },
+  { href: "/leads", label: "Leads", icon: IconLeads, group: "sales" },
+  { href: "/tasks", label: "Tasks", icon: IconTasks, group: "delivery" },
+  { href: "/projects", label: "Projects", icon: IconProjects, group: "delivery" },
   { href: "/meetings", label: "Meetings", icon: IconCalendar, group: "workspace" },
   { href: "/messages", label: "Messages", icon: IconMessage, group: "workspace" },
   { href: "/notes", label: "Notes", icon: IconNotes, group: "workspace" },
@@ -94,27 +136,29 @@ const mainNav: NavItem[] = [
   { href: "/passwords", label: "Passwords", icon: IconKey, group: "mywork" },
   { href: "/birthdays", label: "Birthdays", icon: IconCake, group: "mywork" },
   { href: "/attendance", label: "My Attendance", icon: IconClock, group: "mywork" },
-  { href: "/leave", label: "My Leave", icon: IconCalendar, group: "mywork" },
+  { href: "/leave", label: "My Leave", icon: IconCoffee, group: "mywork" },
   { href: "/expenses", label: "My Expenses", icon: IconWallet, group: "finance" },
   { href: "/activity", label: "Activity Log", icon: IconHistory, group: "mywork" },
   { href: "/trash", label: "Trash", icon: IconTrash, group: "mywork" },
 ];
 
 const adminNav: NavItem[] = [
-  { href: "/admin/logs", label: "System Logs", icon: IconHistory, group: "admin" },
+  { href: "/admin/logs", label: "System Logs", icon: IconListView, group: "admin" },
   { href: "/admin/departments", label: "Departments", icon: IconBuilding, group: "admin" },
   { href: "/admin/users", label: "Users", icon: IconUsers, group: "admin" },
   { href: "/admin/permissions", label: "Permissions", icon: IconShield, group: "admin" },
   { href: "/admin/birthdays", label: "Birthday Settings", icon: IconCake, group: "admin" },
   { href: "/teams", label: "Teams", icon: IconUsers, group: "admin" },
   { href: "/admin/attendance", label: "Attendance", icon: IconClock, group: "admin" },
-  { href: "/admin/leave", label: "Leave Requests", icon: IconCalendar, group: "admin" },
+  { href: "/admin/leave", label: "Leave Requests", icon: IconCoffee, group: "admin" },
   { href: "/admin/expenses", label: "Expenses", icon: IconWallet, group: "admin" },
-  { href: "/admin/clients", label: "Clients", icon: IconBuilding, group: "admin" },
-  { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "admin" },
+  { href: "/admin/clients", label: "Clients", icon: IconBuildingCog, group: "admin" },
+  // Same section as a non-admin's own Forms link (formsNavItem), so it sits
+  // in one place for everyone.
+  { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "sales" },
   { href: "/admin/email", label: "Email Settings", icon: IconMail, group: "admin" },
-  { href: "/admin/whatsapp", label: "WhatsApp Settings", icon: IconMessage, group: "admin" },
-  { href: "/admin/stage-messages", label: "Stage Messages", icon: IconSend, group: "admin" },
+  { href: "/admin/whatsapp", label: "WhatsApp Settings", icon: IconSettings, group: "admin" },
+  { href: "/admin/stage-messages", label: "Stage Messages", icon: IconMegaphone, group: "admin" },
 ];
 
 /**
@@ -123,25 +167,25 @@ const adminNav: NavItem[] = [
  * "Social Media Team" link above, so this one link survives for them
  * specifically.
  */
-const clientsNavItem: NavItem = { href: "/clients", label: "Clients", icon: IconBuilding, group: "workspace" };
+const clientsNavItem: NavItem = { href: "/clients", label: "Clients", icon: IconBuilding, group: "sales" };
 
 /**
  * A non-admin lead's own way into the same Team console an Admin/Super Admin
  * reaches via adminNav's "Social Media Team" entry above — a regular
  * (non-lead) team member doesn't manage the team, so they don't get this.
- * Grouped with its sibling clientsNavItem (both "workspace"), not "admin" —
+ * In a business section (Delivery, beside the work it manages), not "admin" —
  * team-lead status isn't an Administration-level permission (not an Admin,
  * Department Admin, or a Permission Manager grant), so it shouldn't render
  * under that heading for someone who is none of those.
  */
-const websitesNavItem: NavItem = { href: "/websites", label: "Websites", icon: IconMonitor, group: "workspace" };
+const websitesNavItem: NavItem = { href: "/websites", label: "Websites", icon: IconMonitor, group: "delivery" };
 
 /** Aina Tech's WhatsApp inbox and templates — Admins, and anyone granted WHATSAPP in the Permission Manager. */
-const whatsappNavItem: NavItem = { href: "/whatsapp", label: "WhatsApp", icon: IconSend, group: "workspace" };
+const whatsappNavItem: NavItem = { href: "/whatsapp", label: "WhatsApp", icon: IconSend, group: "sales" };
 
-const monthlyReportNavItem: NavItem = { href: "/monthly-report", label: "Client Monthly Report", icon: IconCalendar, group: "workspace" };
+const monthlyReportNavItem: NavItem = { href: "/monthly-report", label: "Client Monthly Report", icon: IconBarChart, group: "delivery" };
 
-const teamNavItem: NavItem = { href: "/social-media/team", label: "Social Media Team", icon: IconUsers, group: "workspace" };
+const teamNavItem: NavItem = { href: "/social-media/team", label: "Social Media Team", icon: IconShare, group: "delivery" };
 
 /** Modules a Social Media team member (regular or lead) never sees, even if an admin hasn't globally hidden them. */
 const SOCIAL_MEDIA_EXCLUDED_HREFS = ["/quotations"];
@@ -151,18 +195,18 @@ const SOCIAL_MEDIA_EXCLUDED_HREFS = ["/quotations"];
  * a separate curated line of business (they still need Quotations, Invoices,
  * etc.), so this is purely additive rather than replacing anything.
  */
-const callsNavItem: NavItem = { href: "/calls", label: "Calls", icon: IconPhone, group: "workspace" };
+const callsNavItem: NavItem = { href: "/calls", label: "Calls", icon: IconPhone, group: "sales" };
 
-/** A non-admin CRM lead's own way into the CRM Team console — mirrors teamNavItem above, "workspace" for the same reason. */
-const crmTeamNavItem: NavItem = { href: "/crm/team", label: "CRM Team", icon: IconUsers, group: "workspace" };
+/** A non-admin CRM lead's own way into the CRM Team console — mirrors teamNavItem above, in Sales & CRM for the same reason. */
+const crmTeamNavItem: NavItem = { href: "/crm/team", label: "CRM Team", icon: IconUsers, group: "sales" };
 
 /**
  * A non-admin who can see at least one form (their department's, or one
  * shared with it) or can build them — mirrors adminNav's own entry at the
- * same href, but "workspace": that isn't an Administration-level permission,
+ * same href and section ("sales"): that isn't an Administration-level permission,
  * so it shouldn't render under that heading.
  */
-const formsNavItem: NavItem = { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "workspace" };
+const formsNavItem: NavItem = { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "sales" };
 
 /**
  * Which adminNav entries an individually-granted module permission can
@@ -298,9 +342,12 @@ function NavLinkItem({
   );
 }
 
-const NAV_ORDER_KEY = "aina-sidebar-nav-order";
+// "-v2": the sections were reorganised (Sales & CRM, Delivery, …); orders and
+// moves saved against the old four sections would scramble the new layout, so
+// everyone starts from the new default once and can rearrange again from there.
+const NAV_ORDER_KEY = "aina-sidebar-nav-order-v2";
 const COLLAPSED_SECTIONS_KEY = "aina-sidebar-collapsed-sections";
-const GROUP_OVERRIDES_KEY = "aina-sidebar-group-overrides";
+const GROUP_OVERRIDES_KEY = "aina-sidebar-group-overrides-v2";
 const GROUP_TITLES_KEY = "aina-sidebar-group-titles";
 /** The id a drag targets to drop into a section that currently has no items of its own to collide with. */
 const EMPTY_DROP_PREFIX = "__empty__";
@@ -896,9 +943,9 @@ export function Sidebar({
   // one, else the item's built-in default — then reordered by the user's own
   // per-section drag preference. Both steps preserve whatever relative order
   // the permission/splicing logic above already established.
-  const groupedNav: Record<SidebarGroupKey, NavItem[]> = { workspace: [], finance: [], mywork: [], admin: [] };
+  const groupedNav: Record<SidebarGroupKey, NavItem[]> = { workspace: [], sales: [], delivery: [], finance: [], mywork: [], admin: [] };
   for (const item of combinedSearched) groupedNav[groupOverrides[item.href] ?? item.group].push(item);
-  for (const key of SIDEBAR_GROUP_KEYS) groupedNav[key] = applyNavOrder(groupedNav[key], navOrder);
+  for (const key of SIDEBAR_GROUP_KEYS) groupedNav[key] = applyNavOrder(sortByDefaultOrder(groupedNav[key]), navOrder);
 
   const navSearchHasResults = SIDEBAR_GROUP_KEYS.some((key) => groupedNav[key].length > 0);
   // A query can't be dragged against meaningfully (the filtered view isn't
