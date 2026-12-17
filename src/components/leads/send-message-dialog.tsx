@@ -23,6 +23,8 @@ interface TemplateData {
   senderName: string;
   canEdit: boolean;
   mailConfigured: boolean;
+  /** Aina Tech's WhatsApp is connected through Vartify, so the CRM can send itself. */
+  whatsappConnected: boolean;
 }
 
 interface MessageLead {
@@ -132,6 +134,27 @@ export function SendMessageDialog({
     }
   }
 
+  /** Sends through Aina Tech's WhatsApp (Vartify) — only reaches someone who messaged in the last 24 hours. */
+  async function sendViaWhatsApp() {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/leads/${lead.id}/whatsapp`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "text", text: body, code, title: current?.title }),
+      });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error("WhatsApp not sent", result.error);
+        return;
+      }
+      toast.success("Sent on WhatsApp", `${code} to ${lead.name}`);
+      onSent();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function openWhatsApp(to: string | null) {
     // Straight from the click, before any await, or the browser blocks the new tab.
     window.open(whatsappUrl(to, body), "_blank", "noopener,noreferrer");
@@ -221,6 +244,12 @@ export function SendMessageDialog({
                     <p className="text-xs text-muted-foreground">WhatsApp can&apos;t be given a file from here — attach it inside WhatsApp.</p>
                   </div>
                   {!number && <p className="text-xs text-muted-foreground">Add a valid phone number to the lead to message them on WhatsApp.</p>}
+                  {number && data.whatsappConnected && (
+                    <p className="text-xs text-muted-foreground">
+                      &ldquo;Send on WhatsApp&rdquo; goes out from Aina Tech&apos;s number right away, but only if {lead.name} messaged in the last 24
+                      hours. Otherwise use a template from WhatsApp chat.
+                    </p>
+                  )}
                   {emailBlocker && <p className="text-xs text-muted-foreground">{emailBlocker}</p>}
                 </>
               )}
@@ -268,6 +297,17 @@ export function SendMessageDialog({
                 >
                   Open in WhatsApp
                 </Button>
+                {data.whatsappConnected && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={busy || !number || !body.trim() || leftInMessage.length > 0}
+                    onClick={sendViaWhatsApp}
+                  >
+                    Send on WhatsApp
+                  </Button>
+                )}
                 <Button
                   type="button"
                   size="sm"

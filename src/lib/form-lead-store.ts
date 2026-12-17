@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
+import { after } from "next/server";
 import { broadcastLeadChange } from "@/lib/leads";
+import { sendWelcomeWhatsApp } from "@/lib/whatsapp-leads";
 import { autoLeadMatches, guessLeadDraft, leadNoteFromAnswers, phoneKey, type AutoLeadRule } from "@/lib/form-lead";
 
 interface SourceForm extends AutoLeadRule {
@@ -75,4 +77,6 @@ export async function addSubmissionToLeads(form: SourceForm, submissionId: strin
 
   await db.formSubmission.update({ where: { id: submissionId }, data: { convertedLeadId: lead.id } });
   broadcastLeadChange(existing ? "lead_updated" : "lead_created", lead);
+  // Only a brand-new lead gets the WhatsApp welcome; a repeat enquiry was already welcomed.
+  if (!existing) after(() => sendWelcomeWhatsApp(lead.id));
 }

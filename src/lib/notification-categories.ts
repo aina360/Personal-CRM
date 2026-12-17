@@ -28,6 +28,7 @@ export type NotificationCategory =
 export const TYPE_TO_CATEGORY: Record<string, NotificationCategory> = {
   lead_assigned: "leads",
   lead_reminder: "leads",
+  whatsapp_reply: "leads",
   task_assigned: "tasks",
   task_comment: "tasks",
   task_attachment_added: "tasks",
@@ -64,7 +65,7 @@ export const TYPE_TO_CATEGORY: Record<string, NotificationCategory> = {
 };
 
 export const NOTIFICATION_CATEGORIES: { value: NotificationCategory; label: string; description: string }[] = [
-  { value: "leads", label: "Leads", description: "When a lead is assigned to you, or someone sends a reminder about one" },
+  { value: "leads", label: "Leads", description: "When a lead is assigned to you, replies on WhatsApp, or someone sends a reminder about one" },
   {
     value: "tasks",
     label: "Tasks",

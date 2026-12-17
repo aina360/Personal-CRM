@@ -1,10 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { canManageRecord, isAdmin } from "@/lib/permissions";
 import { broadcastLeadChange, canDeleteLead, leadListWhere } from "@/lib/leads";
 import { notifyAndPush } from "@/lib/notify";
+import { sendWelcomeWhatsApp } from "@/lib/whatsapp-leads";
 import { resolveTeamScope } from "@/lib/team-scope";
 import { moduleAccessScope, isModuleBlocked } from "@/lib/module-permissions-store";
 import { parsePageParams } from "@/lib/pagination";
@@ -138,6 +139,8 @@ export async function POST(req: NextRequest) {
   }
 
   broadcastLeadChange("lead_created", lead);
+  // WhatsApp welcome automation (WhatsApp Settings) — after the response, so a slow Vartify never holds up saving the lead.
+  after(() => sendWelcomeWhatsApp(lead.id));
 
   return NextResponse.json({ lead }, { status: 201 });
 }

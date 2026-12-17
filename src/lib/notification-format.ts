@@ -32,6 +32,7 @@ export interface NotificationLike {
 export const NOTIFICATION_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
   lead_assigned: IconLeads,
   lead_reminder: IconLeads,
+  whatsapp_reply: IconLeads,
   task_assigned: IconTasks,
   task_comment: IconTasks,
   task_attachment_added: IconTasks,
@@ -85,6 +86,11 @@ export function notificationMessage(n: NotificationLike): string {
     case "lead_reminder": {
       const leadName = typeof n.payload.leadName === "string" ? n.payload.leadName : "a lead";
       return `Reminder: follow up on the lead "${leadName}"`;
+    }
+    case "whatsapp_reply": {
+      const leadName = typeof n.payload.leadName === "string" ? n.payload.leadName : "A lead";
+      const preview = typeof n.payload.preview === "string" ? n.payload.preview : "";
+      return preview ? `${leadName} on WhatsApp: ${preview}` : `${leadName} sent you a WhatsApp message`;
     }
     case "task_assigned": {
       const taskTitle = typeof n.payload.taskTitle === "string" ? n.payload.taskTitle : "a task";
@@ -255,7 +261,7 @@ export function notificationVisual(n: NotificationLike): NotificationVisual {
 }
 
 export function notificationHref(n: NotificationLike): string | null {
-  if (n.type === "lead_assigned" || n.type === "lead_reminder") return "/leads";
+  if (n.type === "lead_assigned" || n.type === "lead_reminder" || n.type === "whatsapp_reply") return "/leads";
   if (n.type === "task_assigned" || n.type === "task_comment" || n.type === "task_attachment_added" || n.type === "task_reminder") {
     return "/tasks";
   }
