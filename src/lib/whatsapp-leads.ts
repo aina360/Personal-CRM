@@ -1,7 +1,14 @@
 import { db } from "@/lib/db";
 import { notifyAndPush } from "@/lib/notify";
 import { getVartifyConversation, sendWhatsApp, VartifyError } from "@/lib/vartify";
-import { isWelcomeVarField, toE164, welcomeTemplateVars } from "@/lib/vartify-core";
+import {
+  isWelcomeVarField,
+  parseWelcomeByProduct,
+  pickWelcomeTemplate,
+  toE164,
+  welcomeTemplateVars,
+  type WelcomeChoice,
+} from "@/lib/vartify-core";
 
 /**
  * Where Aina Tech's WhatsApp (Vartify) meets Leads: which lead a chat belongs
@@ -66,7 +73,8 @@ export async function processInboundWhatsApp(inboundId: string) {
 
 /**
  * Automation: sends the welcome template chosen under WhatsApp Settings to a
- * lead that was just created. Quietly does nothing when the automation is
+ * lead that was just created — its product's own template when one is set,
+ * otherwise the default. Quietly does nothing when the automation is
  * off, WhatsApp isn't connected, the lead has no usable number, or a
  * template variable would come out blank. A failure is logged on the lead's
  * activity so the team can see it didn't go.
@@ -74,7 +82,16 @@ export async function processInboundWhatsApp(inboundId: string) {
 export async function sendWelcomeWhatsApp(leadId: string) {
   try {
     const settings = await db.whatsAppSettings.findUnique({ where: { id: "default" } });
-    if (!settings?.welcomeTemplate) return;
+    if (!settings) return;
+    const byProduct = parseWelcomeByProduct(settings.welcomeByProduct);
+    const fallback: WelcomeChoice | null = settings.welcomeTemplate
+      ? {
+          template: settings.welcomeTemplate,
+          language: settings.welcomeTemplateLang,
+          vars: Array.isArray(settings.welcomeTemplateVars) ? settings.welcomeTemplateVars.filter(isWelcomeVarField) : [],
+        }
+      : null;
+    if (!fallback && Object.keys(byProduct).length === 0) return;
 
     const lead = await db.lead.findUnique({
       where: { id: leadId },
@@ -91,9 +108,10 @@ export async function sendWelcomeWhatsApp(leadId: string) {
     });
     if (!lead || lead.deletedAt || !toE164(lead.phone)) return;
 
-    const fields = Array.isArray(settings.welcomeTemplateVars) ? settings.welcomeTemplateVars.filter(isWelcomeVarField) : [];
+    const choice = pickWelcomeTemplate(lead.product, byProduct, fallback);
+    if (!choice) return;
     const assignee = lead.assignedTo ? [lead.assignedTo.name, lead.assignedTo.surname].filter(Boolean).join(" ") : null;
-    const vars = welcomeTemplateVars(fields, lead, assignee);
+    const vars = welcomeTemplateVars(choice.vars, lead, assignee);
     if (!vars) return;
 
     let error: string | null = null;
@@ -102,7 +120,7 @@ export async function sendWelcomeWhatsApp(leadId: string) {
         phone: lead.phone!,
         name: lead.name,
         sentBy: "Aina CRM automation",
-        content: { kind: "template", templateName: settings.welcomeTemplate, templateVars: vars, templateLanguage: settings.welcomeTemplateLang },
+        content: { kind: "template", templateName: choice.template, templateVars: vars, templateLanguage: choice.language },
       });
     } catch (err) {
       error = err instanceof VartifyError ? err.message : "Unexpected error";
@@ -114,7 +132,7 @@ export async function sendWelcomeWhatsApp(leadId: string) {
         leadId: lead.id,
         actorId: lead.createdById,
         action: error ? "whatsapp_failed" : "whatsapp_sent",
-        meta: { automation: true, template: settings.welcomeTemplate, ...(error && { error }) },
+        meta: { automation: true, template: choice.template, ...(error && { error }) },
       },
     });
   } catch (err) {

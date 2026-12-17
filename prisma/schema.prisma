@@ -2723,9 +2723,10 @@ model ClientMessageTemplate {
 
 /// The company's one WhatsApp connection, through Vartify (vartify.in). Holds
 /// a single API token from Aina Tech's own Vartify workspace, never one per
-/// person: the CRM sends and reads as that one business number. Env vars
-/// (VARTIFY_API_TOKEN, VARTIFY_WEBHOOK_SECRET) are the fallback when these
-/// are blank. Secrets are stored encrypted (see src/lib/crypto.ts).
+/// person: the CRM sends and reads as that one business number. The token
+/// comes only from here (no env-var fallback), so it is always one that
+/// passed the Aina Tech account check. Secrets are stored encrypted (see
+/// src/lib/crypto.ts).
 model WhatsAppSettings {
   id            String   @id @default("default")
   apiToken      String?  @db.Text
@@ -2740,8 +2741,27 @@ model WhatsAppSettings {
   /// Which lead field fills each {{1}}, {{2}}… of the welcome template, in
   /// order — keys from WELCOME_VAR_FIELDS in src/lib/vartify-core.ts.
   welcomeTemplateVars Json?
+  /// Per-product welcome templates, keyed by a product from LEAD_PRODUCTS
+  /// (src/lib/lead-products.ts): { [product]: { template, language, vars } }.
+  /// A product with no entry, or a lead with no product, gets the template
+  /// above.
+  welcomeByProduct    Json?
   updatedById   String?
   updatedAt     DateTime @updatedAt
+}
+
+/// Automation: an email sent to every lead added in Leads that has an email
+/// address, from the SMTP settings. Leads made from form submissions are left
+/// out: the form already sends its own thank-you email. Subject and body hold
+/// placeholders such as {firstName} and {product} (see
+/// src/lib/lead-welcome-core.ts). No row means off.
+model LeadWelcomeEmail {
+  id          String   @id @default("default")
+  enabled     Boolean  @default(false)
+  subject     String   @db.VarChar(255)
+  body        String   @db.Text
+  updatedById String?
+  updatedAt   DateTime @updatedAt
 }
 
 /// A customer's WhatsApp message, as Vartify's message.received webhook

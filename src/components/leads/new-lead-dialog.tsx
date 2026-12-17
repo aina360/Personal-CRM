@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { userOptionLabel } from "@/lib/user-display";
+import { leadProductOptions } from "@/lib/lead-products";
 import {
   Dialog,
   DialogContent,
@@ -147,7 +148,7 @@ export function NewLeadDialog({
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="lead-product">Product</Label>
-            <Input id="lead-product" value={product} onChange={(e) => setProduct(e.target.value)} />
+            <Dropdown id="lead-product" value={product} onChange={setProduct} placeholder="Choose a product" options={leadProductOptions()} />
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">

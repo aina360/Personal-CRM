@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { whatsappNumber } from "@/lib/message-templates";
+import { isLeadProduct, type LeadProduct } from "@/lib/lead-products";
 
 /**
  * Pure pieces of the Vartify (vartify.in) WhatsApp integration — no database,
@@ -126,6 +127,46 @@ export function welcomeTemplateVars(
     }
   });
   return values.every((v) => v.trim()) ? values.map((v) => v.trim()) : null;
+}
+
+/** One welcome template choice: the approved template, its language, and the lead field for each {{n}}, in order. */
+export interface WelcomeChoice {
+  template: string;
+  language: string | null;
+  vars: WelcomeVarField[];
+}
+
+/**
+ * Reads WhatsAppSettings.welcomeByProduct. Anything malformed, or saved for a
+ * product that is no longer on the list, is dropped rather than trusted.
+ */
+export function parseWelcomeByProduct(raw: unknown): Partial<Record<LeadProduct, WelcomeChoice>> {
+  const out: Partial<Record<LeadProduct, WelcomeChoice>> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [product, value] of Object.entries(raw)) {
+    if (!isLeadProduct(product) || !value || typeof value !== "object") continue;
+    const { template, language, vars } = value as Record<string, unknown>;
+    if (typeof template !== "string" || !template) continue;
+    out[product] = {
+      template,
+      language: typeof language === "string" ? language : null,
+      vars: Array.isArray(vars) ? vars.filter(isWelcomeVarField) : [],
+    };
+  }
+  return out;
+}
+
+/**
+ * The welcome template a new lead gets: its product's own when one is set,
+ * otherwise the default. Null means no welcome for this lead (the default is
+ * off and its product has none).
+ */
+export function pickWelcomeTemplate(
+  product: string | null,
+  byProduct: Partial<Record<LeadProduct, WelcomeChoice>>,
+  fallback: WelcomeChoice | null
+): WelcomeChoice | null {
+  return (isLeadProduct(product) ? byProduct[product] : undefined) ?? fallback;
 }
 
 /** How many {{n}} slots a template body has — Vartify's variable_count when it gives one. */

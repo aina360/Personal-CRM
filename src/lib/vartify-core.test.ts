@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   describeVartifyError,
   isAllowedVartifyAccount,
+  parseWelcomeByProduct,
+  pickWelcomeTemplate,
   templateVariableCount,
   toE164,
   verifyVartifySignature,
@@ -86,5 +88,35 @@ describe("describeVartifyError", () => {
     expect(describeVartifyError(403, {})).toMatch(/messages:write/);
     expect(describeVartifyError(422, { message: "Invalid", errors: { phone: ["is invalid"] } })).toBe("Invalid (phone: is invalid)");
     expect(describeVartifyError(422, { error: "Template variable {{1}} is empty." })).toBe("Template variable {{1}} is empty.");
+  });
+});
+
+describe("per-product welcome templates", () => {
+  const fallback = { template: "aina_welcome", language: "en", vars: ["name" as const] };
+
+  it("keeps only listed products with a template name", () => {
+    const parsed = parseWelcomeByProduct({
+      Website: { template: "web_welcome", language: "en", vars: ["firstName", "nope"] },
+      "Old product": { template: "x", language: "en", vars: [] },
+      "WhatsApp API": { template: "", vars: [] },
+      "Aina CRM": "not an object",
+    });
+    expect(parsed).toEqual({ Website: { template: "web_welcome", language: "en", vars: ["firstName"] } });
+    expect(parseWelcomeByProduct(null)).toEqual({});
+    expect(parseWelcomeByProduct([1, 2])).toEqual({});
+  });
+
+  it("uses the product's own template, else the default", () => {
+    const byProduct = { Website: { template: "web_welcome", language: "en", vars: [] } };
+    expect(pickWelcomeTemplate("Website", byProduct, fallback)?.template).toBe("web_welcome");
+    expect(pickWelcomeTemplate("Zoho CRM", byProduct, fallback)?.template).toBe("aina_welcome");
+    expect(pickWelcomeTemplate(null, byProduct, fallback)?.template).toBe("aina_welcome");
+    expect(pickWelcomeTemplate("some old text", byProduct, fallback)?.template).toBe("aina_welcome");
+  });
+
+  it("sends nothing when the default is off and the product has none", () => {
+    const byProduct = { Website: { template: "web_welcome", language: "en", vars: [] } };
+    expect(pickWelcomeTemplate("Aina CRM", byProduct, null)).toBeNull();
+    expect(pickWelcomeTemplate("Website", byProduct, null)?.template).toBe("web_welcome");
   });
 });
