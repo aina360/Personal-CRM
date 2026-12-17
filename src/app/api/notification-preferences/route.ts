@@ -27,7 +27,7 @@ const bodySchema = z.object({
   // categories were added there — each gap meant toggling that category
   // off/on in Settings would 400 against this route (first "meetings" and
   // "attendance", then "calls"/"forms"/"billing"/"passwords"/"birthdays",
-  // now "expenses"/"consulting"/"leaves"). Kept in sync by hand since zod
+  // now "expenses"/"leaves"). Kept in sync by hand since zod
   // needs a literal union, not a runtime array of NOTIFICATION_CATEGORIES's
   // values.
   category: z.enum([
@@ -45,7 +45,6 @@ const bodySchema = z.object({
     "billing",
     "passwords",
     "birthdays",
-    "consulting",
   ]),
   inApp: z.boolean(),
 });

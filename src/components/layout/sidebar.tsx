@@ -45,7 +45,6 @@ import {
   IconSearch,
   IconX,
   IconNotes,
-  IconBuildingCog,
   IconPencil,
   IconTrash,
 } from "@/components/icons";
@@ -62,7 +61,7 @@ const EASE = [0.16, 1, 0.3, 1] as const;
  * The four fixed groups the sidebar organizes every nav item into, in this
  * display order. "group" lives on the NavItem itself (set at definition time
  * below) rather than being inferred from href, so where an ad-hoc/conditional
- * item (Clients, Calls, the MFD Command Centre, …) lands is an explicit,
+ * item (Clients, Calls, Websites, …) lands is an explicit,
  * one-place decision.
  */
 type SidebarGroupKey = "workspace" | "finance" | "mywork" | "admin";
@@ -151,9 +150,6 @@ const callsNavItem: NavItem = { href: "/calls", label: "Calls", icon: IconPhone,
 
 /** A non-admin CRM lead's own way into the CRM Team console — mirrors teamNavItem above, "workspace" for the same reason. */
 const crmTeamNavItem: NavItem = { href: "/crm/team", label: "CRM Team", icon: IconUsers, group: "workspace" };
-
-/** The MFD Command Centre — company admins, plus anyone holding a Command Centre role assignment. */
-const commandCentreNavItem: NavItem = { href: "/consulting", label: "MFD Command Centre", icon: IconBuildingCog, group: "workspace" };
 
 /**
  * A non-admin who can see at least one form (their department's, or one
@@ -630,7 +626,6 @@ export function Sidebar({
   hasCrmAccess,
   isCrmLead,
   canViewForms,
-  hasCommandCentre,
   hasWebsites,
   managedModules,
   collapsed,
@@ -646,7 +641,6 @@ export function Sidebar({
   hasCrmAccess: boolean;
   isCrmLead: boolean;
   canViewForms: boolean;
-  hasCommandCentre: boolean;
   hasWebsites: boolean;
   managedModules: ManagedModule[];
   collapsed: boolean;
@@ -804,10 +798,6 @@ export function Sidebar({
   // way into Forms — not a company admin, who already has it via adminNav.
   if (canViewForms && !isAdmin) {
     visibleMainNav.push(formsNavItem);
-  }
-
-  if (hasCommandCentre) {
-    insertAfter("/leads", commandCentreNavItem);
   }
 
   // Someone granted the Clients module permission gets the same "Clients" link

@@ -13,7 +13,6 @@ import {
   IconKey,
   IconCake,
   IconCoffee,
-  IconBuildingCog,
   IconWallet,
 } from "@/components/icons";
 import { NOTIFICATION_CATEGORIES, TYPE_TO_CATEGORY } from "@/lib/notification-categories";
@@ -65,7 +64,6 @@ export const NOTIFICATION_ICON: Record<string, React.ComponentType<{ className?:
   password_entry_revoked: IconKey,
   birthday_gift_due: IconCake,
   birthday_today: IconCake,
-  consulting_update: IconBuildingCog,
 };
 
 /** The Settings > Notifications category each type is toggled under. Used for the full notifications page's category filter. */
@@ -215,8 +213,6 @@ export function notificationMessage(n: NotificationLike): string {
       const name = typeof n.payload.name === "string" ? n.payload.name : "Someone";
       return `🎂 It's ${name}'s birthday today!`;
     }
-    case "consulting_update":
-      return typeof n.payload.message === "string" ? n.payload.message : "Command Centre update";
     default:
       return "You have a new update";
   }
@@ -296,8 +292,5 @@ export function notificationHref(n: NotificationLike): string | null {
     return "/passwords";
   }
   if (n.type === "birthday_gift_due" || n.type === "birthday_today") return "/birthdays";
-  if (n.type === "consulting_update") {
-    return typeof n.payload.href === "string" && n.payload.href.startsWith("/consulting") ? n.payload.href : "/consulting";
-  }
   return null;
 }

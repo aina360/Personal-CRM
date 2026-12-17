@@ -1,0 +1,66 @@
+-- Remove the MFD Command Centre module: drop every cc_* table.
+-- These were created by `prisma db push` (no earlier migration), so IF EXISTS
+-- keeps this safe on databases that never had them.
+SET FOREIGN_KEY_CHECKS = 0;
+
+DROP TABLE IF EXISTS `cc_leads`;
+DROP TABLE IF EXISTS `cc_mfd_organizations`;
+DROP TABLE IF EXISTS `cc_mfd_contacts`;
+DROP TABLE IF EXISTS `cc_sales_opportunities`;
+DROP TABLE IF EXISTS `cc_consulting_engagements`;
+DROP TABLE IF EXISTS `cc_business_profiles`;
+DROP TABLE IF EXISTS `cc_assessment_templates`;
+DROP TABLE IF EXISTS `cc_assessments`;
+DROP TABLE IF EXISTS `cc_findings`;
+DROP TABLE IF EXISTS `cc_maturity_scorecards`;
+DROP TABLE IF EXISTS `cc_consulting_sessions`;
+DROP TABLE IF EXISTS `cc_action_tasks`;
+DROP TABLE IF EXISTS `cc_delivery_projects`;
+DROP TABLE IF EXISTS `cc_process_sop_register`;
+DROP TABLE IF EXISTS `cc_training_events`;
+DROP TABLE IF EXISTS `cc_decisions`;
+DROP TABLE IF EXISTS `cc_media_records`;
+DROP TABLE IF EXISTS `cc_document_records`;
+DROP TABLE IF EXISTS `cc_communications`;
+DROP TABLE IF EXISTS `cc_kpi_observations`;
+DROP TABLE IF EXISTS `cc_review_reports`;
+DROP TABLE IF EXISTS `cc_improvements`;
+DROP TABLE IF EXISTS `cc_team_members`;
+DROP TABLE IF EXISTS `cc_risks_dependencies`;
+DROP TABLE IF EXISTS `cc_billing_records`;
+DROP TABLE IF EXISTS `cc_support_requests`;
+DROP TABLE IF EXISTS `cc_workspaces`;
+DROP TABLE IF EXISTS `cc_role_assignments`;
+DROP TABLE IF EXISTS `cc_client_access_grants`;
+DROP TABLE IF EXISTS `cc_mfd_branches`;
+DROP TABLE IF EXISTS `cc_mfd_registrations`;
+DROP TABLE IF EXISTS `cc_consent_records`;
+DROP TABLE IF EXISTS `cc_assessment_questions`;
+DROP TABLE IF EXISTS `cc_assessment_answers`;
+DROP TABLE IF EXISTS `cc_assessment_response_events`;
+DROP TABLE IF EXISTS `cc_scoring_schemes`;
+DROP TABLE IF EXISTS `cc_scorecard_dimension_scores`;
+DROP TABLE IF EXISTS `cc_meeting_attendees`;
+DROP TABLE IF EXISTS `cc_transcript_segments`;
+DROP TABLE IF EXISTS `cc_engagement_staff_assignments`;
+DROP TABLE IF EXISTS `cc_mfd_departments`;
+DROP TABLE IF EXISTS `cc_task_dependencies`;
+DROP TABLE IF EXISTS `cc_project_milestones`;
+DROP TABLE IF EXISTS `cc_sop_versions`;
+DROP TABLE IF EXISTS `cc_training_attendance`;
+DROP TABLE IF EXISTS `cc_decision_approvals`;
+DROP TABLE IF EXISTS `cc_file_objects`;
+DROP TABLE IF EXISTS `cc_document_versions`;
+DROP TABLE IF EXISTS `cc_document_links`;
+DROP TABLE IF EXISTS `cc_communication_participants`;
+DROP TABLE IF EXISTS `cc_kpi_definitions`;
+DROP TABLE IF EXISTS `cc_payment_allocations`;
+DROP TABLE IF EXISTS `cc_approval_audit_events`;
+DROP TABLE IF EXISTS `cc_audit_events`;
+DROP TABLE IF EXISTS `cc_outbox_events`;
+DROP TABLE IF EXISTS `cc_notification_deliveries`;
+DROP TABLE IF EXISTS `cc_retention_holds`;
+DROP TABLE IF EXISTS `cc_sequences`;
+DROP TABLE IF EXISTS `cc_file_blobs`;
+
+SET FOREIGN_KEY_CHECKS = 1;
