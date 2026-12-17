@@ -116,7 +116,7 @@ function FileInput({
   return (
     <div className="flex flex-col gap-1.5">
       {files.length === 0 ? (
-        <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-primary/5">
+        <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-accent">
           {chooseLabel}
           <input type="file" multiple={multiple} className="hidden" onChange={(e) => onPick(e.target.files)} />
         </label>
@@ -138,7 +138,7 @@ function FileInput({
             </div>
           ))}
           {multiple && files.length < MAX_FILES_PER_FIELD && (
-            <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-primary/5">
+            <label className="flex cursor-pointer items-center justify-center rounded-md border border-dashed border-input px-3 py-2 text-sm text-muted-foreground hover:bg-accent">
               Add more files
               <input type="file" multiple className="hidden" onChange={(e) => onPick(e.target.files)} />
             </label>

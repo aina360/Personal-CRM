@@ -91,10 +91,12 @@ function MetricCard({
   return (
     <Card className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <Icon className="h-4 w-4" />
+        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-teal-text">
+          <Icon className="h-4 w-4" />
+        </span>
         {title}
       </div>
-      <div className="text-3xl font-semibold tabular-nums">{current?.count ?? 0}</div>
+      <div className="font-display text-3xl font-semibold tabular-nums">{current?.count ?? 0}</div>
       <Dropdown size="sm" value={sel} onChange={setSel} options={options.map((o) => ({ value: o.value, label: o.label }))} />
     </Card>
   );

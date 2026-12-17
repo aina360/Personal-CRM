@@ -54,7 +54,7 @@ export function RowActionsMenu({
           aria-label={label}
           onClick={(e) => e.stopPropagation()}
           className={cn(
-            "flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground",
+            "flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
             triggerClassName
           )}
         >
@@ -78,7 +78,7 @@ export function RowActionsMenu({
             a.items ? (
               <DropdownMenu.Sub key={a.key}>
                 <DropdownMenu.SubTrigger
-                  className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5 data-[state=open]:bg-primary/5"
+                  className="flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent data-[state=open]:bg-primary/5"
                 >
                   {a.icon}
                   {a.label}
@@ -96,7 +96,7 @@ export function RowActionsMenu({
                         key={sub.key}
                         onSelect={sub.onSelect}
                         className={cn(
-                          "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5",
+                          "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent",
                           sub.destructive && "text-status-destructive-text"
                         )}
                       >
@@ -112,7 +112,7 @@ export function RowActionsMenu({
                 key={a.key}
                 onSelect={a.onSelect}
                 className={cn(
-                  "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5",
+                  "flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent",
                   // Not text-destructive: that color is tuned for white-on-solid
                   // (the Button's destructive variant), and reads too light
                   // against the plain popover background in light mode.

@@ -36,7 +36,7 @@ export function ThemeToggle() {
             // keyboard-like, leaving the global focus ring lit for a mouse
             // interaction. Suppressed here the same way the rest of this
             // topbar's icon buttons rely on hover alone for feedback.
-            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-primary/5 hover:text-foreground focus-visible:outline-none"
+            className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-none"
             aria-label="Change theme"
           >
             <TriggerIcon className="h-5 w-5" />
@@ -53,7 +53,7 @@ export function ThemeToggle() {
             <DropdownMenu.Item
               key={opt.value}
               onSelect={() => setTheme(opt.value)}
-              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none hover:bg-primary/5"
+              className="flex cursor-pointer items-center gap-2.5 rounded-md px-2.5 py-2 text-sm outline-none hover:bg-accent"
             >
               <opt.icon className="h-4 w-4 shrink-0 text-muted-foreground" />
               <span className="flex-1">{opt.label}</span>

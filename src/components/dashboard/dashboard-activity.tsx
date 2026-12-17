@@ -191,7 +191,7 @@ export function useDashboardActivity(isAdmin = false) {
           type="button"
           aria-label={`Filter: ${selectedMeta.label}, ${periodLabel}${departmentLabel ? `, ${departmentLabel}` : ""}`}
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-primary/5",
+            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-accent",
             !isDefault && "border-primary text-primary"
           )}
         >
@@ -219,7 +219,7 @@ export function useDashboardActivity(isAdmin = false) {
                         type="button"
                         onClick={() => setView(v.key)}
                         className={cn(
-                          "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                          "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
                           view === v.key && "bg-accent/60"
                         )}
                       >
@@ -243,7 +243,7 @@ export function useDashboardActivity(isAdmin = false) {
                       type="button"
                       onClick={() => setPeriod(p.key)}
                       className={cn(
-                        "rounded-md px-2 py-1.5 text-sm hover:bg-primary/5",
+                        "rounded-md px-2 py-1.5 text-sm hover:bg-accent",
                         period === p.key ? "bg-primary text-primary-foreground hover:bg-primary" : ""
                       )}
                     >
@@ -276,7 +276,7 @@ export function useDashboardActivity(isAdmin = false) {
           type="button"
           aria-label={`Department: ${departmentLabel ?? "All departments"}`}
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-primary/5",
+            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-accent",
             department && "border-primary text-primary"
           )}
         >
@@ -303,7 +303,7 @@ export function useDashboardActivity(isAdmin = false) {
                       setDepartmentMenuOpen(false);
                     }}
                     className={cn(
-                      "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                      "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
                       !department && "bg-accent/60"
                     )}
                   >
@@ -319,7 +319,7 @@ export function useDashboardActivity(isAdmin = false) {
                         setDepartmentMenuOpen(false);
                       }}
                       className={cn(
-                        "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                        "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
                         department === d.id && "bg-accent/60"
                       )}
                     >
@@ -371,7 +371,7 @@ export function useDashboardActivity(isAdmin = false) {
               <button
                 type="button"
                 aria-label={`View: ${selectedMeta.label}`}
-                className="flex items-center gap-1 rounded-md border border-input px-2 py-1 text-xs hover:bg-primary/5"
+                className="flex items-center gap-1 rounded-md border border-input px-2 py-1 text-xs hover:bg-accent"
               >
                 {selectedMeta.label}
                 <IconChevronDown className="h-3 w-3 text-muted-foreground" />
@@ -399,7 +399,7 @@ export function useDashboardActivity(isAdmin = false) {
                               setViewMenuOpen(false);
                             }}
                             className={cn(
-                              "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                              "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
                               view === v.key && "bg-accent/60"
                             )}
                           >
@@ -470,7 +470,7 @@ export function useDashboardActivity(isAdmin = false) {
                   <tr
                     key={`${it.moduleKey}-${it.id}`}
                     onClick={() => router.push(it.href)}
-                    className="cursor-pointer border-b border-border/50 last:border-0 hover:bg-primary/5"
+                    className="cursor-pointer border-b border-border/50 last:border-0 hover:bg-accent"
                   >
                     <td className="px-3 py-1.5">
                       <span className="block truncate">{it.title}</span>

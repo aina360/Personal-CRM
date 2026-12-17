@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -250,8 +250,11 @@ function NavLinkItem({
         href={item.href}
         onClick={onNavigate}
         className={cn(
-          "flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-primary/5 hover:text-primary",
-          active && "bg-primary/5 text-primary"
+          "relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
+          // The marker is the logo's crimson; the label uses the status tone so it
+          // stays legible on the dark sidebar too (see --status-primary-text).
+          active &&
+            "bg-primary/10 font-medium text-status-primary-text hover:bg-primary/12 hover:text-status-primary-text before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-primary"
         )}
       >
         <span className="relative shrink-0">
@@ -558,7 +561,7 @@ function SidebarSection({
             disabled={collapsed}
             aria-expanded={open}
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-between gap-1 rounded text-xs font-medium uppercase tracking-wide text-muted-foreground/70 transition-colors",
+              "flex min-w-0 flex-1 items-center justify-between gap-1 rounded text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-text/75 transition-colors",
               !collapsed && "hover:text-foreground"
             )}
           >
@@ -1099,19 +1102,21 @@ export function Sidebar({
         // The translucent fill only works in the desktop grid, where it sits on
         // the page background. The drawer floats over the content, so it needs
         // to be opaque or you read the dashboard straight through the menu.
-        mobile ? "flex w-64 bg-card" : "hidden bg-card/40 md:flex"
+        mobile ? "flex w-64 bg-sidebar" : "hidden bg-sidebar md:flex"
       )}
     >
       <div className={cn("flex h-14 shrink-0 items-center px-3", collapsed ? "justify-center" : "justify-between")}>
         {!collapsed && (
-          <Image src="/logo.png" alt="Aina CRM" width={72} height={30} priority unoptimized className="h-7 w-auto shrink-0" />
+          <span className="flex shrink-0">
+            <BrandLogo priority className="h-7" />
+          </span>
         )}
         <Tooltip label={collapsed ? "Expand sidebar" : "Collapse sidebar"} side="right">
           <button
             type="button"
             onClick={onToggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
           >
             <IconChevronLeft className={cn("h-4 w-4 transition-transform duration-300", collapsed && "rotate-180")} />
           </button>
@@ -1149,7 +1154,7 @@ export function Sidebar({
                 // instead of a true circle. Transitioning `width` directly
                 // settles on an exact 36×36 every time, and still animates
                 // smoothly since it's a real CSS transition, not a discrete swap.
-                "box-border flex h-9 w-full min-w-0 items-center rounded-full border border-border bg-background px-3 text-sm text-muted-foreground transition-[width,padding,color,background-color,border-color] duration-300 ease-in-out focus-within:border-ring/50",
+                "box-border flex h-9 w-full min-w-0 items-center rounded-full border border-border bg-muted/60 px-3 text-sm text-muted-foreground transition-[width,padding,color,background-color,border-color] duration-300 ease-in-out focus-within:border-ring/50",
                 collapsed
                   ? "w-9 cursor-pointer justify-center gap-0 px-0 hover:border-ring/50 hover:text-foreground"
                   : "gap-2"

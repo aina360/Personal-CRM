@@ -25,7 +25,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     data-slot="dialog-overlay"
-    className={cn("fixed inset-0 z-50 bg-black/60", className)}
+    className={cn("fixed inset-0 z-50 bg-[#021616]/60 backdrop-blur-[2px]", className)}
     {...props}
   />
 ));
@@ -44,7 +44,7 @@ const DialogContent = React.forwardRef<
         // w-full would run flush to both screen edges on a phone, so leave a
         // gutter; the height cap keeps the dialog clear of the notch and home
         // indicator, and dvh (not vh) accounts for mobile browser chrome.
-        "fixed left-1/2 top-1/2 z-50 flex w-[calc(100%-2rem)] max-h-[min(85dvh,calc(100dvh-var(--safe-top,0px)-var(--safe-bottom,0px)-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-lg",
+        "fixed left-1/2 top-1/2 z-50 flex w-[calc(100%-2rem)] max-h-[min(85dvh,calc(100dvh-var(--safe-top,0px)-var(--safe-bottom,0px)-2rem))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-2xl border border-border bg-popover text-popover-foreground shadow-raised",
         size === "lg" ? "max-w-2xl" : "max-w-md",
         className
       )}
@@ -104,7 +104,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold leading-none tracking-tight", className)}
+    className={cn("font-display text-lg font-semibold leading-none tracking-tight", className)}
     {...props}
   />
 ));

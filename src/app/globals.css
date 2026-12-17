@@ -1,26 +1,54 @@
 @import "tailwindcss";
 
+/* `dark:` follows the theme picked in the app (next-themes writes
+   data-theme on <html>), not the operating system's preference. Without this
+   Tailwind v4 keys `dark:` off prefers-color-scheme, so a user on a light OS
+   who chose Dark in the app got light-mode accents on dark surfaces. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ---------- Aina brand ----------
+   Two colours, both taken straight from public/logo.png:
+     crimson  #B71A20 — the "Aina" wordmark: primary actions, active states
+     teal     #023232 — the tagline: ink, accents, the brand panel
+   Neutrals are tinted toward that teal rather than plain grey so every
+   surface reads as part of the same palette. Dark mode lifts the crimson
+   (#B71A20 is only 2.9:1 on the dark canvas) so it still passes AA both as
+   a button fill under white text and as text on the canvas. */
 :root {
-  --background: #0a0a0c;
-  --foreground: #edeef2;
-  --card: #131318;
-  --card-foreground: #edeef2;
-  --popover: #131318;
-  --popover-foreground: #edeef2;
-  --primary: #dc2626;
+  --brand-crimson: #b71a20;
+  --brand-teal: #023232;
+
+  --background: #061212;
+  --foreground: #e6eeed;
+  --card: #0b1b1b;
+  --card-foreground: #e6eeed;
+  --popover: #0e2020;
+  --popover-foreground: #e6eeed;
+  --primary: #d4313a;
   --primary-foreground: #ffffff;
-  --secondary: #1c1c24;
-  --secondary-foreground: #edeef2;
-  --muted: #1a1a20;
-  --muted-foreground: #9a9aa6;
-  --accent: #1c1c24;
-  --accent-foreground: #edeef2;
+  --secondary: #132828;
+  --secondary-foreground: #e6eeed;
+  --muted: #112323;
+  --muted-foreground: #8ca3a2;
+  --accent: #143030;
+  --accent-foreground: #e6eeed;
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
-  --border: #232329;
-  --input: #232329;
-  --ring: #dc2626;
-  --radius: 0.625rem;
+  --border: #1b3030;
+  --input: #213838;
+  --ring: #d4313a;
+  --radius: 0.75rem;
+
+  /* Teal as a fill (brand panel, highlights) and as readable text. */
+  --teal: #0f4a48;
+  --teal-foreground: #e6f4f2;
+  --teal-text: #5ec4bc;
+
+  --sidebar: #081717;
+  --sidebar-foreground: #c9d8d6;
+  --shadow-card: 0 0 0 1px rgb(0 0 0 / 0);
+  --shadow-raised: 0 8px 24px -12px rgb(0 0 0 / 0.6);
+
   /* Status-pill text colors, kept apart from --primary/--destructive: those
      are fixed brand colors used as solid button backgrounds (paired with a
      white foreground), not contrast-tuned for use as text on a light tint of
@@ -32,33 +60,43 @@
   --status-success-text: #34d399;
   --status-warning-text: #fbbf24;
   --status-destructive-text: #f87171;
-  --status-primary-text: #f87171;
+  --status-primary-text: #f0565c;
 }
 
 :root[data-theme="light"] {
-  --background: #ffffff;
-  --foreground: #0f0f14;
+  --background: #f5f7f7;
+  --foreground: #0c2222;
   --card: #ffffff;
-  --card-foreground: #0f0f14;
+  --card-foreground: #0c2222;
   --popover: #ffffff;
-  --popover-foreground: #0f0f14;
-  --primary: #dc2626;
+  --popover-foreground: #0c2222;
+  --primary: #b71a20;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f6;
-  --secondary-foreground: #0f0f14;
-  --muted: #f4f4f6;
-  --muted-foreground: #6b6b76;
-  --accent: #f4f4f6;
-  --accent-foreground: #0f0f14;
-  --destructive: #ef4444;
+  --secondary: #edf2f2;
+  --secondary-foreground: #0c2222;
+  --muted: #eef3f3;
+  --muted-foreground: #56696a;
+  --accent: #e8f1f0;
+  --accent-foreground: #023232;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e6e6ea;
-  --input: #e6e6ea;
-  --ring: #dc2626;
+  --border: #e1e8e8;
+  --input: #d5dfdf;
+  --ring: #b71a20;
+
+  --teal: #023232;
+  --teal-foreground: #ffffff;
+  --teal-text: #0e5e5a;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #3d5252;
+  --shadow-card: 0 1px 2px rgb(2 50 50 / 0.05), 0 1px 3px rgb(2 50 50 / 0.04);
+  --shadow-raised: 0 12px 32px -12px rgb(2 50 50 / 0.18);
+
   --status-success-text: #047857;
   --status-warning-text: #b45309;
   --status-destructive-text: #b91c1c;
-  --status-primary-text: #b91c1c;
+  --status-primary-text: #a3161c;
 }
 
 @theme inline {
@@ -81,15 +119,26 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-teal: var(--teal);
+  --color-teal-foreground: var(--teal-foreground);
+  --color-teal-text: var(--teal-text);
+  --color-brand-crimson: var(--brand-crimson);
+  --color-brand-teal: var(--brand-teal);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
   --color-status-success-text: var(--status-success-text);
   --color-status-warning-text: var(--status-warning-text);
   --color-status-destructive-text: var(--status-destructive-text);
   --color-status-primary-text: var(--status-primary-text);
+  --shadow-card: var(--shadow-card);
+  --shadow-raised: var(--shadow-raised);
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Headings: a geometric face that echoes the rounded, even-stroke wordmark. */
+  --font-display: var(--font-outfit), var(--font-geist-sans);
 }
 
 /* Installed to an iPhone home screen, the app runs standalone with no browser
@@ -121,6 +170,20 @@ body {
 @layer base {
   * {
     border-color: var(--border);
+  }
+}
+
+/* Headings carry the brand face; body copy stays on Geist for density. */
+@layer base {
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--primary) 22%, transparent);
   }
 }
 

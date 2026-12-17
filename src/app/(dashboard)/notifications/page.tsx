@@ -337,7 +337,7 @@ export default function NotificationsPage() {
                               exit={{ opacity: 0 }}
                               transition={{ duration: 0.15, ease: "easeOut" }}
                               className={cn(
-                                "flex items-start gap-3 px-4 py-3 transition-colors hover:bg-primary/5",
+                                "flex items-start gap-3 px-4 py-3 transition-colors hover:bg-accent",
                                 !n.readAt && "bg-accent/30",
                                 accentClassName
                               )}
@@ -359,7 +359,7 @@ export default function NotificationsPage() {
                                   type="button"
                                   aria-label={n.readAt ? "Mark as unread" : "Mark as read"}
                                   onClick={() => markRead(n, !n.readAt)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                                 >
                                   {n.readAt ? <IconMail className="h-4 w-4" /> : <IconMailCheck className="h-4 w-4" />}
                                 </button>
@@ -367,7 +367,7 @@ export default function NotificationsPage() {
                                   type="button"
                                   aria-label="Dismiss"
                                   onClick={() => dismiss(n)}
-                                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+                                  className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
                                 >
                                   <IconTrash className="h-4 w-4" />
                                 </button>

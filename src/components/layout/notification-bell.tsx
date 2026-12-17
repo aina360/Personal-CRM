@@ -102,7 +102,7 @@ export function NotificationBell() {
       <Tooltip label="Notifications" side="bottom">
         <Popover.Trigger asChild>
           <button
-            className="relative flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+            className="relative flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
             aria-label="Notifications"
           >
             <IconBell className="h-5 w-5" />
@@ -138,7 +138,7 @@ export function NotificationBell() {
                   onClick={markAllRead}
                   disabled={unreadCount === 0}
                   aria-label="Mark all as read"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <IconCheck className="h-4 w-4" />
                 </button>
@@ -148,7 +148,7 @@ export function NotificationBell() {
                   onClick={clearAll}
                   disabled={notifications.length === 0}
                   aria-label="Clear all"
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-destructive disabled:opacity-40 disabled:hover:bg-transparent"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-destructive disabled:opacity-40 disabled:hover:bg-transparent"
                 >
                   <IconTrash className="h-4 w-4" />
                 </button>
@@ -165,7 +165,7 @@ export function NotificationBell() {
                 <div
                   key={n.id}
                   className={cn(
-                    "group flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-sm hover:bg-primary/5",
+                    "group flex w-full items-start gap-2.5 rounded-md px-2 py-2 text-sm hover:bg-accent",
                     !n.readAt && "bg-accent/50",
                     accentClassName
                   )}
@@ -222,7 +222,7 @@ export function NotificationBell() {
             <Link
               href="/notifications"
               onClick={() => setOpen(false)}
-              className="block rounded-md px-2 py-1.5 text-center text-sm text-primary hover:bg-primary/5"
+              className="block rounded-md px-2 py-1.5 text-center text-sm text-primary hover:bg-accent"
             >
               View all notifications
             </Link>

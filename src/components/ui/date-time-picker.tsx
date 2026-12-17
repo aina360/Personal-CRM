@@ -127,7 +127,7 @@ export function DateTimePicker({
                     onClick={() => setMeridiem(m)}
                     className={cn(
                       "rounded px-2 py-0.5 text-xs font-medium transition-colors",
-                      meridiem === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-primary/5"
+                      meridiem === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
                     )}
                   >
                     {m}
@@ -198,7 +198,7 @@ function TimeStepper({
         tabIndex={-1}
         aria-label={`Increase ${label}`}
         onClick={() => onChange(value + 1 > max ? min : value + 1)}
-        className="flex h-5 w-9 items-center justify-center rounded text-xs text-muted-foreground hover:bg-primary/5"
+        className="flex h-5 w-9 items-center justify-center rounded text-xs text-muted-foreground hover:bg-accent"
       >
         +
       </button>
@@ -245,7 +245,7 @@ function TimeStepper({
         tabIndex={-1}
         aria-label={`Decrease ${label}`}
         onClick={() => onChange(value - 1 < min ? max : value - 1)}
-        className="flex h-5 w-9 items-center justify-center rounded text-xs text-muted-foreground hover:bg-primary/5"
+        className="flex h-5 w-9 items-center justify-center rounded text-xs text-muted-foreground hover:bg-accent"
       >
         −
       </button>

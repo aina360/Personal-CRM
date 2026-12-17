@@ -105,7 +105,7 @@ function ModuleCard({
             <Link
               key={it.id}
               href={it.href}
-              className="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-primary/5"
+              className="flex items-center justify-between gap-2 px-3 py-2 text-sm transition-colors hover:bg-accent"
             >
               <span className="min-w-0">
                 <span className="block truncate">{it.title}</span>
@@ -232,7 +232,7 @@ export function useDashboardUserView() {
           type="button"
           aria-label={selectedUser ? `Viewing ${userOptionLabel(selectedUser)}` : "View a user's activity"}
           className={cn(
-            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-primary/5",
+            "flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-accent",
             selectedUserId && "border-primary text-primary"
           )}
         >
@@ -256,7 +256,7 @@ export function useDashboardUserView() {
                   type="button"
                   onClick={() => pickUser(null)}
                   className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                    "flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent",
                     !selectedUserId && "bg-accent/60"
                   )}
                 >
@@ -276,7 +276,7 @@ export function useDashboardUserView() {
                     <button
                       type="button"
                       onClick={() => setExpandedGroup((v) => (v === group.key ? null : group.key))}
-                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-primary/5"
+                      className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent"
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         {selectedUser && group.list.some((u) => u.id === selectedUser.id) ? (
@@ -321,7 +321,7 @@ export function useDashboardUserView() {
                                 type="button"
                                 onClick={() => pickUser(u.id)}
                                 className={cn(
-                                  "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-primary/5",
+                                  "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-accent",
                                   u.id === selectedUserId && "bg-accent/60"
                                 )}
                               >
@@ -351,7 +351,7 @@ export function useDashboardUserView() {
                           type="button"
                           onClick={() => setPeriod(p.key)}
                           className={cn(
-                            "rounded-md px-2 py-1.5 text-sm hover:bg-primary/5",
+                            "rounded-md px-2 py-1.5 text-sm hover:bg-accent",
                             period === p.key ? "bg-primary text-primary-foreground hover:bg-primary" : ""
                           )}
                         >

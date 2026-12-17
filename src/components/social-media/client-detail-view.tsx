@@ -122,7 +122,7 @@ function PlatformMultiSelect({
       <Popover.Trigger asChild>
         <button
           type="button"
-          className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-primary/5"
+          className="flex h-9 w-full items-center justify-between rounded-md border border-input bg-background px-3 text-left text-sm transition-colors hover:bg-accent"
         >
           <span className={cn("truncate", value.length === 0 && "text-muted-foreground")}>{label}</span>
           <IconChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -142,7 +142,7 @@ function PlatformMultiSelect({
                 key={o.value}
                 type="button"
                 onClick={() => toggle(o.value)}
-                className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-primary/5"
+                className="flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
               >
                 {o.label}
                 {value.includes(o.value) && <IconCheck className="h-4 w-4 text-primary" />}
@@ -1694,7 +1694,7 @@ function IconOnlyDropdown({
                 if (opt.value !== "range") setOpen(false);
               }}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-primary/5",
+                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent",
                 opt.value === value && "bg-accent/60"
               )}
             >
@@ -1776,7 +1776,7 @@ function CalendarNumberDropdown({
               type="button"
               onClick={() => pick("")}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-primary/5",
+                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent",
                 value === "" && "bg-accent/60"
               )}
             >
@@ -1787,7 +1787,7 @@ function CalendarNumberDropdown({
               <button
                 type="button"
                 onClick={() => pick(String(typedNumber))}
-                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-primary outline-none hover:bg-primary/5"
+                className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm text-primary outline-none hover:bg-accent"
               >
                 <IconPlus className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">Add {typedNumber}</span>
@@ -1799,7 +1799,7 @@ function CalendarNumberDropdown({
                 type="button"
                 onClick={() => pick(String(n))}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-primary/5",
+                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent",
                   String(n) === value && "bg-accent/60"
                 )}
               >
@@ -2110,7 +2110,7 @@ function CalendarTab({ clientId }: { clientId: string }) {
                         // Today is already solid red — a 5%-opacity red hover overlay
                         // replaces that solid fill outright and washes it to near-white
                         // in light mode, so only the non-today cells get it.
-                        const hoverBgClass = isToday ? "" : "hover:bg-primary/5";
+                        const hoverBgClass = isToday ? "" : "hover:bg-accent";
                         // Leading/trailing cells belong to the adjacent month, not this
                         // one — clicking them can't sanely open an edit dialog keyed to
                         // the wrong month, so it jumps the whole grid to that month

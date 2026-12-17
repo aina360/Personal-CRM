@@ -439,7 +439,7 @@ function EntryCard({
             aria-label={revealed ? "Hide password" : "Reveal password"}
             disabled={revealing}
             onClick={toggleReveal}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {revealed ? <IconEyeOff className="h-3.5 w-3.5" /> : <IconEye className="h-3.5 w-3.5" />}
           </button>
@@ -450,7 +450,7 @@ function EntryCard({
             aria-label="Copy password"
             disabled={revealing}
             onClick={copy}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <span className="relative flex h-3.5 w-3.5 items-center justify-center">
               <IconCopy
@@ -827,7 +827,7 @@ function ShareDialog({
                   <p className="px-3 py-4 text-sm text-muted-foreground">No one else to add.</p>
                 ) : (
                   candidates.map((u) => (
-                    <label key={u.id} className="flex cursor-pointer items-center gap-3 border-b border-border/50 px-3 py-2 last:border-0 hover:bg-primary/5">
+                    <label key={u.id} className="flex cursor-pointer items-center gap-3 border-b border-border/50 px-3 py-2 last:border-0 hover:bg-accent">
                       <Checkbox checked={selected.has(u.id)} onChange={() => toggle(u.id)} aria-label={`Toggle ${personName(u)}`} />
                       <span className="truncate text-sm">{personName(u)}</span>
                     </label>

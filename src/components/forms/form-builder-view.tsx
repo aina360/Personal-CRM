@@ -241,7 +241,7 @@ function PaletteItem({ type, onAdd }: { type: FormFieldType; onAdd: () => void }
       {...listeners}
       {...attributes}
       className={cn(
-        "flex cursor-grab items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-primary/5 active:cursor-grabbing",
+        "flex cursor-grab items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-accent active:cursor-grabbing",
         isDragging && "opacity-40"
       )}
     >
@@ -760,7 +760,7 @@ export function FormBuilderView({ formId }: { formId: string }) {
                 key={shortcut.key}
                 type="button"
                 onClick={() => addFieldPair(shortcut)}
-                className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-primary/5"
+                className="flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2 text-left text-sm transition-colors hover:border-primary/40 hover:bg-accent"
               >
                 <IconFile className="h-4 w-4 shrink-0 text-muted-foreground" />
                 {shortcut.label}

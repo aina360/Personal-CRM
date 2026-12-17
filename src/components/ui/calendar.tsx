@@ -65,7 +65,7 @@ export function CalendarMonth({
         <button
           type="button"
           onClick={() => onViewMonthChange(subMonths(viewMonth, 1))}
-          className="flex h-6 w-6 items-center justify-center rounded hover:bg-primary/5"
+          className="flex h-6 w-6 items-center justify-center rounded hover:bg-accent"
         >
           <IconChevronLeft className="h-3.5 w-3.5" />
         </button>
@@ -97,7 +97,7 @@ export function CalendarMonth({
         <button
           type="button"
           onClick={() => onViewMonthChange(addMonths(viewMonth, 1))}
-          className="flex h-6 w-6 items-center justify-center rounded hover:bg-primary/5"
+          className="flex h-6 w-6 items-center justify-center rounded hover:bg-accent"
         >
           <IconChevronRight className="h-3.5 w-3.5" />
         </button>
@@ -126,7 +126,7 @@ export function CalendarMonth({
                 onClick={() => onPick(day)}
                 onMouseEnter={() => onHover?.(day)}
                 className={cn(
-                  "mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors hover:bg-primary/5",
+                  "mx-auto flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors hover:bg-accent",
                   !inMonth && "text-muted-foreground/40",
                   // Today is ringed rather than filled, so it stays visible under
                   // a selection (solid primary) without competing with it. The

@@ -400,7 +400,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
                 </thead>
                 <tbody>
                   {filteredRows!.map((r) => (
-                    <tr key={r.id} onClick={() => setOpenId(r.id)} className="cursor-pointer border-b border-border/50 last:border-0 hover:bg-primary/5">
+                    <tr key={r.id} onClick={() => setOpenId(r.id)} className="cursor-pointer border-b border-border/50 last:border-0 hover:bg-accent">
                       <td className="px-4 py-3">
                         {r.answers.length > 0 ? (
                           <span className="truncate">
@@ -558,7 +558,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
                                     href={`/api/forms/${formId}/submissions/${detail.id}/attachments/${a.id}?mode=view`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                                    className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                                   >
                                     <IconEye className="h-3.5 w-3.5" />
                                   </a>
@@ -566,7 +566,7 @@ export function FormSubmissionsView({ formId }: { formId: string }) {
                                 <Tooltip label="Download">
                                   <a
                                     href={`/api/forms/${formId}/submissions/${detail.id}/attachments/${a.id}`}
-                                    className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                                    className="flex h-7 w-7 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
                                   >
                                     <IconDownload className="h-3.5 w-3.5" />
                                   </a>

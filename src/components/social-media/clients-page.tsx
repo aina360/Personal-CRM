@@ -180,7 +180,7 @@ function IconOnlyDropdown({
                 if (opt.value !== "custom") setOpen(false);
               }}
               className={cn(
-                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-primary/5",
+                "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent",
                 opt.value === value && "bg-accent/60"
               )}
             >
@@ -576,7 +576,7 @@ export function ClientsPageClient() {
                         e.stopPropagation();
                         openEdit(client);
                       }}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <IconPencil className="h-3.5 w-3.5" />
                     </button>
@@ -590,7 +590,7 @@ export function ClientsPageClient() {
                           e.stopPropagation();
                           setDeleteTarget(client);
                         }}
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
                       >
                         <IconTrash className="h-3.5 w-3.5" />
                       </button>

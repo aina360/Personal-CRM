@@ -51,7 +51,7 @@ export function PeopleInput({
                 type="button"
                 aria-label={`Remove person ${i + 1}`}
                 onClick={() => onChange((list) => current(list).filter((r) => r.key !== row.key))}
-                className="rounded p-1 text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+                className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-destructive"
               >
                 <IconTrash className="h-4 w-4" />
               </button>
@@ -82,7 +82,7 @@ export function PeopleInput({
             const key = nextKey.current++;
             onChange((list) => [...current(list), blank(key)]);
           }}
-          className="flex items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+          className="flex items-center justify-center gap-2 rounded-md border border-dashed border-input px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-foreground"
         >
           <IconPlus className="h-4 w-4" />
           Add another

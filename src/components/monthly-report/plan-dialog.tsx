@@ -100,7 +100,7 @@ export function PlanDialog({ client, onClose, onSaved }: { client: ReportClient;
                             aria-pressed={on}
                             onClick={() => set("weeklyPattern", { ...plan.weeklyPattern, [String(w.day)]: toggle(picked, t.value) })}
                             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
-                              on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-primary/5"
+                              on ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:bg-accent"
                             }`}
                           >
                             {t.label}
