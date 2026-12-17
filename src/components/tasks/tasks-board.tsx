@@ -5,6 +5,7 @@ import { userOptionLabel } from "@/lib/user-display";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { BoardLaneEmpty, BoardLaneHeader, InitialsAvatar, boardCardClass, boardLaneClass } from "@/components/ui/board";
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/dropdown";
 import { FilterMenu, type FilterFacet } from "@/components/ui/filter-menu";
@@ -500,10 +501,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
             return (
               <div
                 key={col.value}
-                className={cn(
-                  "flex min-h-0 w-72 shrink-0 flex-col gap-2 rounded-lg p-1.5 transition-colors",
-                  isDragOver && "bg-accent/60"
-                )}
+                className={boardLaneClass(isDragOver)}
                 onDragOver={(e) => {
                   e.preventDefault();
                   setDragOverStatus(col.value);
@@ -518,23 +516,17 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
                   if (taskId) moveTask(taskId, col.value);
                 }}
               >
-                <div className="flex items-center justify-between px-1">
-                  <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {col.label}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    {selectedIds.size > 0 && columnTasks.length > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => toggleSelectAllIds(columnTasks.map((t) => t.id))}
-                        className="text-xs text-muted-foreground hover:text-foreground"
-                      >
-                        {allColumnSelected ? "Clear" : "All"}
-                      </button>
-                    )}
-                    <span className="text-xs text-muted-foreground">{columnTasks.length}</span>
-                  </div>
-                </div>
+                <BoardLaneHeader value={col.value} label={col.label} count={columnTasks.length}>
+                  {selectedIds.size > 0 && columnTasks.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => toggleSelectAllIds(columnTasks.map((t) => t.id))}
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {allColumnSelected ? "Clear" : "All"}
+                    </button>
+                  )}
+                </BoardLaneHeader>
                 {/* The column scrolls its own cards; the board's wheel handler
                     only takes over sideways once this reaches an edge. */}
                 <div data-col-scroll className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-0.5">
@@ -558,7 +550,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
                           stopAutoScroll();
                         }}
                         className={cn(
-                          "group select-none p-3 transition-colors hover:border-primary/40",
+                          boardCardClass,
                           selectedIds.size === 0 && "cursor-grab active:cursor-grabbing",
                           draggingId === task.id && "opacity-30",
                           selectedIds.has(task.id) && "border-primary/60 bg-accent/40"
@@ -578,7 +570,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
                               aria-label={`Select ${task.title}`}
                               wrapperClassName="mt-0.5 w-4.5 mr-2"
                             />
-                            <p className="line-clamp-2 text-sm font-medium">{task.title}</p>
+                            <p className="line-clamp-2 text-sm font-semibold leading-snug">{task.title}</p>
                           </div>
                           <div className="flex shrink-0 items-center gap-1">
                             <Badge variant={PRIORITY_VARIANT[task.priority]}>{task.priority}</Badge>
@@ -594,11 +586,24 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
                             Due {new Date(task.dueDate).toLocaleDateString()}
                           </p>
                         )}
-                        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                          <span className="truncate">
-                            {taskAssignees(task).length > 0
-                              ? taskAssignees(task).map((a) => a.name).join(", ")
-                              : "Unassigned"}
+                        <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted-foreground">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            {taskAssignees(task).length > 0 ? (
+                              <span className="flex shrink-0 -space-x-1.5">
+                                {taskAssignees(task)
+                                  .slice(0, 3)
+                                  .map((a, i) => (
+                                    <InitialsAvatar key={`${a.name}-${i}`} name={a.name} size="sm" className="ring-2 ring-card" />
+                                  ))}
+                              </span>
+                            ) : (
+                              <span className="h-5 w-5 shrink-0 rounded-full border border-dashed border-border" />
+                            )}
+                            <span className="truncate">
+                              {taskAssignees(task).length > 0
+                                ? taskAssignees(task).map((a) => a.name).join(", ")
+                                : "Unassigned"}
+                            </span>
                           </span>
                           <span className="flex shrink-0 items-center gap-1.5">
                             {task._count.comments > 0 &&
@@ -610,7 +615,7 @@ export function TasksBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
                     </motion.div>
                   ))}
                   {columnTasks.length === 0 && (
-                    <p className="px-1 text-xs text-muted-foreground/60">No tasks</p>
+                    <BoardLaneEmpty>No tasks here yet</BoardLaneEmpty>
                   )}
                 </div>
               </div>

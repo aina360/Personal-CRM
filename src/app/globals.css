@@ -18,7 +18,10 @@
   --brand-crimson: #b71a20;
   --brand-teal: #023232;
 
-  --background: #061212;
+  /* The shell: --canvas is what the sidebar and floating page sheet sit on;
+     --background is the sheet itself (and every surface that matches it). */
+  --canvas: #030c0c;
+  --background: #071515;
   --foreground: #e6eeed;
   --card: #0b1b1b;
   --card-foreground: #e6eeed;
@@ -44,8 +47,12 @@
   --teal-foreground: #e6f4f2;
   --teal-text: #5ec4bc;
 
-  --sidebar: #081717;
-  --sidebar-foreground: #c9d8d6;
+  /* The sidebar is deep teal in both themes, like the login brand panel. */
+  --sidebar: #021b1b;
+  --sidebar-foreground: #b9d0cd;
+  --sidebar-muted: #6fa39e;
+  --sidebar-accent: rgb(255 255 255 / 0.07);
+  --sidebar-border: rgb(255 255 255 / 0.08);
   --shadow-card: 0 0 0 1px rgb(0 0 0 / 0);
   --shadow-raised: 0 8px 24px -12px rgb(0 0 0 / 0.6);
 
@@ -64,7 +71,8 @@
 }
 
 :root[data-theme="light"] {
-  --background: #f5f7f7;
+  --canvas: #e8eeee;
+  --background: #ffffff;
   --foreground: #0c2222;
   --card: #ffffff;
   --card-foreground: #0c2222;
@@ -74,7 +82,7 @@
   --primary-foreground: #ffffff;
   --secondary: #edf2f2;
   --secondary-foreground: #0c2222;
-  --muted: #eef3f3;
+  --muted: #f0f5f5;
   --muted-foreground: #56696a;
   --accent: #e8f1f0;
   --accent-foreground: #023232;
@@ -88,8 +96,11 @@
   --teal-foreground: #ffffff;
   --teal-text: #0e5e5a;
 
-  --sidebar: #ffffff;
-  --sidebar-foreground: #3d5252;
+  --sidebar: #023232;
+  --sidebar-foreground: #b9d0cd;
+  --sidebar-muted: #74aaa5;
+  --sidebar-accent: rgb(255 255 255 / 0.08);
+  --sidebar-border: rgb(255 255 255 / 0.09);
   --shadow-card: 0 1px 2px rgb(2 50 50 / 0.05), 0 1px 3px rgb(2 50 50 / 0.04);
   --shadow-raised: 0 12px 32px -12px rgb(2 50 50 / 0.18);
 
@@ -126,6 +137,10 @@
   --color-brand-teal: var(--brand-teal);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-canvas: var(--canvas);
   --color-status-success-text: var(--status-success-text);
   --color-status-warning-text: var(--status-warning-text);
   --color-status-destructive-text: var(--status-destructive-text);
@@ -157,7 +172,7 @@
 }
 
 body {
-  background: var(--background);
+  background: var(--canvas);
   color: var(--foreground);
 }
 
@@ -180,6 +195,23 @@ body {
   h3 {
     font-family: var(--font-display);
     letter-spacing: -0.01em;
+  }
+
+  /* Every table in the app: a quiet teal caption row and a row hover. Base
+     layer, so any table that sets its own header colour or row background
+     with a utility class keeps it. */
+  thead th {
+    color: var(--teal-text);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  tbody tr {
+    transition: background-color 120ms ease;
+  }
+  tbody tr:hover {
+    background-color: color-mix(in srgb, var(--accent) 55%, transparent);
   }
 
   ::selection {
@@ -380,5 +412,34 @@ button:disabled,
   main .overflow-auto > table,
   [data-slot="dialog-content"] .overflow-x-auto > table {
     min-width: 40rem;
+  }
+}
+
+/* ---------- Page sheet ----------
+   Every dashboard page renders inside the floating sheet (DashboardShell's
+   <main data-slot="page-sheet">). Page titles there get the display size and
+   a crimson brand bar in front, so all ~45 modules share one header look
+   without each page carrying its own copy. Unlayered on purpose: it has to
+   beat the text-xl/text-lg utilities those h1s already carry. */
+[data-slot="page-sheet"] h1 {
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+[data-slot="page-sheet"] h1::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 0.95em;
+  margin-right: 0.6rem;
+  border-radius: 999px;
+  background: var(--primary);
+  vertical-align: -0.08em;
+}
+@media (max-width: 639px) {
+  [data-slot="page-sheet"] h1 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
   }
 }

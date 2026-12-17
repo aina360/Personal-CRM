@@ -220,7 +220,12 @@ export function DashboardStats() {
 
   const header = (
     <div className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-3">
+      {/* Deep-teal hero with a crimson glow, the same brand panel as the sign-in screen. */}
+      <div className="relative overflow-hidden rounded-2xl bg-brand-teal text-white shadow-raised [&_[data-slot=help-trigger]]:text-white/70">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-brand-crimson/40 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-[#0f6b66]/50 blur-3xl" aria-hidden="true" />
+      <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
         <div className="flex items-center gap-1.5">
           <h1 className="text-xl font-semibold">Dashboard</h1>
           <HelpDialog title="Dashboard — help">
@@ -232,11 +237,14 @@ export function DashboardStats() {
             </HelpSection>
           </HelpDialog>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <p className="mt-1 text-sm text-white/70">Company-wide overview across every module, live.</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           {departmentFilterButton}
           {filterButton}
           {userViewTrigger}
         </div>
+      </div>
       </div>
       {panel}
     </div>

@@ -20,6 +20,7 @@ export function HelpDialog({ title, children }: { title: string; children: React
           type="button"
           onClick={() => setOpen(true)}
           aria-label={`Help: ${title}`}
+          data-slot="help-trigger"
           className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground"
         >
           <IconHelpCircle className="h-4 w-4" />

@@ -250,11 +250,10 @@ function NavLinkItem({
         href={item.href}
         onClick={onNavigate}
         className={cn(
-          "relative flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-accent hover:text-accent-foreground",
-          // The marker is the logo's crimson; the label uses the status tone so it
-          // stays legible on the dark sidebar too (see --status-primary-text).
-          active &&
-            "bg-primary/10 font-medium text-status-primary-text hover:bg-primary/12 hover:text-status-primary-text before:absolute before:inset-y-1.5 before:-left-3 before:w-[3px] before:rounded-r-full before:bg-primary"
+          "relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-white",
+          // Active: a solid crimson pill on the teal sidebar, the logo's two
+          // colours side by side.
+          active && "bg-primary font-medium text-white shadow-md shadow-black/20 hover:bg-primary hover:text-white"
         )}
       >
         <span className="relative shrink-0">
@@ -264,12 +263,12 @@ function NavLinkItem({
               // Collapsed, the rail is too narrow for a number, so the icon
               // carries a dot instead — the tooltip still gives the count.
               collapsed && (
-                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary ring-2 ring-card" />
+                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-primary ring-2 ring-sidebar" />
               )
             ) : (
               <span className="absolute -right-1 -top-1 flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-500 opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-card" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-sidebar" />
               </span>
             ))}
         </span>
@@ -279,8 +278,10 @@ function NavLinkItem({
             className={cn(
               "min-w-5 rounded-full px-1.5 text-center text-[10px] font-semibold tabular-nums",
               isCount
-                ? "bg-primary text-primary-foreground"
-                : "bg-emerald-500/15 font-medium text-emerald-600 dark:text-emerald-400"
+                ? active
+                  ? "bg-white text-primary"
+                  : "bg-primary text-primary-foreground"
+                : "bg-emerald-400/20 font-medium text-emerald-300"
             )}
           >
             {badgeCount > 99 ? "99+" : badgeCount}
@@ -447,7 +448,7 @@ function SortableNavItem({
           type="button"
           {...attributes}
           {...listeners}
-          className="flex h-7 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-muted-foreground/60 hover:text-foreground active:cursor-grabbing"
+          className="flex h-7 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-sidebar-muted hover:text-white active:cursor-grabbing"
           aria-label={`Drag to reorder ${item.label}`}
         >
           <IconGrid className="h-3.5 w-3.5" />
@@ -473,8 +474,8 @@ function EmptySectionDropZone({ groupKey }: { groupKey: SidebarGroupKey }) {
     <div
       ref={setNodeRef}
       className={cn(
-        "mx-0.5 mb-0.5 rounded-md border border-dashed border-border px-2.5 py-2.5 text-center text-xs text-muted-foreground/60 transition-colors",
-        isOver && "border-ring/60 bg-primary/5 text-foreground"
+        "mx-0.5 mb-0.5 rounded-md border border-dashed border-sidebar-border px-2.5 py-2.5 text-center text-xs text-sidebar-muted transition-colors",
+        isOver && "border-white/40 bg-sidebar-accent text-white"
       )}
     >
       Drop here
@@ -552,7 +553,7 @@ function SidebarSection({
               if (e.key === "Enter") e.currentTarget.blur();
               else if (e.key === "Escape") onCancelRename();
             }}
-            className="h-5 min-w-0 flex-1 rounded border border-ring/50 bg-background px-1 text-xs font-medium normal-case tracking-normal text-foreground outline-none"
+            className="h-5 min-w-0 flex-1 rounded border border-white/30 bg-white/10 px-1 text-xs font-medium normal-case tracking-normal text-white outline-none"
           />
         ) : (
           <button
@@ -561,8 +562,8 @@ function SidebarSection({
             disabled={collapsed}
             aria-expanded={open}
             className={cn(
-              "flex min-w-0 flex-1 items-center justify-between gap-1 rounded text-[11px] font-semibold uppercase tracking-[0.08em] text-teal-text/75 transition-colors",
-              !collapsed && "hover:text-foreground"
+              "flex min-w-0 flex-1 items-center justify-between gap-1 rounded text-[11px] font-semibold uppercase tracking-[0.1em] text-sidebar-muted transition-colors",
+              !collapsed && "hover:text-white"
             )}
           >
             <span className={cn("truncate", labelClass)}>{title}</span>
@@ -576,7 +577,7 @@ function SidebarSection({
             type="button"
             onClick={onStartRename}
             aria-label={`Rename "${title}" section`}
-            className={cn("shrink-0 text-muted-foreground/50 transition-colors hover:text-foreground", labelClass)}
+            className={cn("shrink-0 text-sidebar-muted/70 transition-colors hover:text-white", labelClass)}
           >
             <IconPencil className="h-3 w-3" />
           </button>
@@ -1098,7 +1099,7 @@ export function Sidebar({
       className={cn(
         // Padding (not margin) keeps the fill edge-to-edge under the notch and
         // home indicator while the logo, nav and toggle stay clear of both.
-        "h-[100dvh] min-w-0 flex-col overflow-hidden border-r border-border pt-[var(--safe-top,0px)] pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)]",
+        "h-[100dvh] min-w-0 flex-col overflow-hidden text-sidebar-foreground pt-[var(--safe-top,0px)] pb-[var(--safe-bottom,0px)] pl-[var(--safe-left,0px)]",
         // The translucent fill only works in the desktop grid, where it sits on
         // the page background. The drawer floats over the content, so it needs
         // to be opaque or you read the dashboard straight through the menu.
@@ -1108,7 +1109,7 @@ export function Sidebar({
       <div className={cn("flex h-14 shrink-0 items-center px-3", collapsed ? "justify-center" : "justify-between")}>
         {!collapsed && (
           <span className="flex shrink-0">
-            <BrandLogo priority className="h-7" />
+            <BrandLogo tone="onDark" priority className="h-7" />
           </span>
         )}
         <Tooltip label={collapsed ? "Expand sidebar" : "Collapse sidebar"} side="right">
@@ -1116,7 +1117,7 @@ export function Sidebar({
             type="button"
             onClick={onToggle}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-white"
           >
             <IconChevronLeft className={cn("h-4 w-4 transition-transform duration-300", collapsed && "rotate-180")} />
           </button>
@@ -1154,9 +1155,9 @@ export function Sidebar({
                 // instead of a true circle. Transitioning `width` directly
                 // settles on an exact 36×36 every time, and still animates
                 // smoothly since it's a real CSS transition, not a discrete swap.
-                "box-border flex h-9 w-full min-w-0 items-center rounded-full border border-border bg-muted/60 px-3 text-sm text-muted-foreground transition-[width,padding,color,background-color,border-color] duration-300 ease-in-out focus-within:border-ring/50",
+                "box-border flex h-9 w-full min-w-0 items-center rounded-full border border-sidebar-border bg-sidebar-accent px-3 text-sm text-sidebar-muted transition-[width,padding,color,background-color,border-color] duration-300 ease-in-out focus-within:border-white/30",
                 collapsed
-                  ? "w-9 cursor-pointer justify-center gap-0 px-0 hover:border-ring/50 hover:text-foreground"
+                  ? "w-9 cursor-pointer justify-center gap-0 px-0 hover:border-white/30 hover:text-white"
                   : "gap-2"
               )}
             >
@@ -1168,7 +1169,7 @@ export function Sidebar({
                 aria-label="Search sidebar modules"
                 tabIndex={collapsed ? -1 : undefined}
                 className={cn(
-                  "h-full bg-transparent text-foreground outline-none placeholder:text-muted-foreground transition-opacity duration-200",
+                  "h-full bg-transparent text-white outline-none placeholder:text-sidebar-muted transition-opacity duration-200",
                   // flex-1 (not just w-0) has to be dropped too — flex-basis
                   // overrides width, so a flex-1 input kept claiming the
                   // circle's remaining space even at w-0, pushing the icon
@@ -1184,7 +1185,7 @@ export function Sidebar({
                     setNavSearch("");
                   }}
                   aria-label="Clear sidebar search"
-                  className="shrink-0 text-muted-foreground transition-colors hover:text-foreground"
+                  className="shrink-0 text-sidebar-muted transition-colors hover:text-white"
                 >
                   <IconX className="h-3.5 w-3.5" />
                 </button>
@@ -1206,8 +1207,8 @@ export function Sidebar({
               onClick={() => setRearranging((r) => !r)}
               aria-label={rearranging ? "Done rearranging" : "Rearrange modules"}
               className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-colors hover:border-ring/50 hover:text-foreground",
-                rearranging && "border-ring/50 bg-accent text-foreground"
+                "flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-sidebar-border text-sidebar-muted transition-colors hover:border-white/30 hover:text-white",
+                rearranging && "border-white/30 bg-sidebar-accent text-white"
               )}
             >
               {rearranging ? <IconCheck className="h-4 w-4" /> : <IconSliders className="h-4 w-4" />}
@@ -1221,8 +1222,8 @@ export function Sidebar({
           // Placeholder rows while we learn which modules this user may see.
           Array.from({ length: mainNav.length }, (_, i) => (
             <div key={i} className="flex items-center gap-2.5 px-2.5 py-2">
-              <Skeleton className="h-4 w-4 shrink-0" />
-              {!collapsed && <Skeleton className="h-3.5 flex-1" />}
+              <Skeleton className="h-4 w-4 shrink-0 bg-white/10" />
+              {!collapsed && <Skeleton className="h-3.5 flex-1 bg-white/10" />}
             </div>
           ))
         ) : (
@@ -1253,7 +1254,7 @@ export function Sidebar({
         )}
 
         {navReady && navSearchQuery && !navSearchHasResults && !collapsed && (
-          <p className="px-2.5 py-6 text-center text-sm text-muted-foreground">No modules match &ldquo;{navSearch.trim()}&rdquo;.</p>
+          <p className="px-2.5 py-6 text-center text-sm text-sidebar-muted">No modules match &ldquo;{navSearch.trim()}&rdquo;.</p>
         )}
       </nav>
     </aside>

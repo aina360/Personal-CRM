@@ -13,6 +13,7 @@ const badgeVariants = cva(
         // --status-*-text tokens in globals.css for why.
         default: "border-transparent bg-primary/15 text-status-primary-text",
         secondary: "border-transparent bg-secondary text-secondary-foreground",
+        teal: "border-transparent bg-teal-text/12 text-teal-text",
         outline: "border-border text-foreground",
         success: "border-transparent bg-emerald-500/15 text-status-success-text",
         warning: "border-transparent bg-amber-500/15 text-status-warning-text",

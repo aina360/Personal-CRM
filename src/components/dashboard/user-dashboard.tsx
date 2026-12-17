@@ -214,8 +214,11 @@ export function UserDashboard({ firstName }: { firstName: string }) {
   return (
     <div className="flex flex-col gap-5">
       {/* Greeting + today's attendance */}
-      <Card className="overflow-hidden">
-        <CardContent className="flex flex-col gap-4 bg-gradient-to-br from-primary/12 via-card to-teal-text/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+      {/* Deep-teal hero with a crimson glow, the same brand panel as the sign-in screen. */}
+      <div className="relative overflow-hidden rounded-2xl bg-brand-teal text-white shadow-raised [&_[data-slot=help-trigger]]:text-white/70">
+        <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-brand-crimson/40 blur-3xl" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-[#0f6b66]/50 blur-3xl" aria-hidden="true" />
+        <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h1 className="text-xl font-semibold">
@@ -227,21 +230,21 @@ export function UserDashboard({ firstName }: { firstName: string }) {
                 </HelpSection>
               </HelpDialog>
             </div>
-            <p className="text-sm text-muted-foreground">{format(new Date(), "EEEE, d MMMM yyyy")}</p>
-            <p className="mt-2 text-sm">
+            <p className="text-sm text-white/70">{format(new Date(), "EEEE, d MMMM yyyy")}</p>
+            <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm ring-1 ring-white/15">
               {att.onLeave ? (
-                <span className="text-amber-500">
+                <span className="text-amber-300">
                   On {att.onLeave.type === "FULL_DAY" ? "full-day" : "half-day"} leave
                   {att.onLeave.reason ? ` — ${att.onLeave.reason}` : ""}
                 </span>
               ) : checkedOut ? (
-                <span className="text-muted-foreground">
+                <span className="text-white/80">
                   Checked out at {formatIstTime(att.checkOut)} · {formatDuration(att.workedMinutes)}
                 </span>
               ) : checkedIn ? (
-                <span className="text-emerald-500">Checked in at {formatIstTime(att.checkIn)}</span>
+                <span className="text-emerald-300">Checked in at {formatIstTime(att.checkIn)}</span>
               ) : (
-                <span className="text-muted-foreground">You haven&apos;t checked in yet</span>
+                <span className="text-white/80">You haven&apos;t checked in yet</span>
               )}
             </p>
           </div>
@@ -261,14 +264,14 @@ export function UserDashboard({ firstName }: { firstName: string }) {
               </Button>
             )}
             {checkedOut && (
-              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                <IconCheck className="h-4 w-4 text-emerald-500" />
+              <span className="flex items-center gap-1.5 text-sm text-white/80">
+                <IconCheck className="h-4 w-4 text-emerald-300" />
                 Done for today
               </span>
             )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Filtered view (period + module), shown when a module is picked. */}
       {panel}

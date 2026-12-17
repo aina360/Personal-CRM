@@ -9,18 +9,28 @@ import { cn } from "@/lib/utils";
  * the dark canvas. public/logo-dark.png is the same artwork recoloured for
  * dark surfaces. Both are rendered and CSS picks one, so there is no flash of
  * the wrong logo before next-themes has resolved the theme on the client.
+ *
+ * tone="onDark" is for surfaces that are dark in every theme (the teal
+ * sidebar): it always shows the dark-surface version.
  */
 export function BrandLogo({
   className,
   width = 72,
   height = 30,
   priority = false,
+  tone = "auto",
 }: {
+  tone?: "auto" | "onDark";
   className?: string;
   width?: number;
   height?: number;
   priority?: boolean;
 }) {
+  if (tone === "onDark") {
+    return (
+      <Image src="/logo-dark.png" alt="Aina CRM" width={width} height={height} priority={priority} unoptimized className={cn("w-auto", className)} />
+    );
+  }
   return (
     <>
       <Image

@@ -1,4 +1,5 @@
 import { BrandLogo } from "@/components/layout/brand-logo";
+import { PageTrail } from "@/components/layout/page-trail";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
@@ -19,7 +20,7 @@ export function Topbar({
   return (
     // The bar grows by the status-bar inset and pads its contents down past it,
     // so the menu button and logo stay tappable in the installed iOS app.
-    <header className="sticky top-0 z-30 flex h-[calc(3.5rem+var(--safe-top,0px))] shrink-0 items-center gap-1.5 border-b border-border bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/70 pt-[var(--safe-top,0px)] pl-[calc(0.75rem+var(--safe-left,0px))] pr-[calc(0.75rem+var(--safe-right,0px))] sm:pl-[calc(1.25rem+var(--safe-left,0px))] sm:pr-[calc(1.25rem+var(--safe-right,0px))]">
+    <header className="sticky top-0 z-30 flex h-[calc(3.5rem+var(--safe-top,0px))] shrink-0 items-center gap-1.5 border-b border-border bg-canvas md:border-b-0 pt-[var(--safe-top,0px)] pl-[calc(0.75rem+var(--safe-left,0px))] pr-[calc(0.75rem+var(--safe-right,0px))] sm:pl-[calc(1.25rem+var(--safe-left,0px))] sm:pr-[calc(1.25rem+var(--safe-right,0px))]">
       {/* On mobile the sidebar lives in a drawer, opened from here. */}
       <button
         type="button"
@@ -32,6 +33,8 @@ export function Topbar({
       <span className="flex md:hidden">
         <BrandLogo priority className="h-6" />
       </span>
+
+      <PageTrail />
 
       <div className="ml-auto flex items-center gap-1.5">
         <CommandPalette />

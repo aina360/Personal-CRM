@@ -100,9 +100,14 @@ export function DashboardShell({
         collapsed={collapsed}
         onToggle={toggle}
       />
-      <div className="flex min-w-0 flex-col overflow-hidden">
+      {/* The page floats as a rounded sheet on the canvas beside the teal
+          sidebar (desktop); on phones it runs edge to edge under the top bar. */}
+      <div className="flex min-w-0 flex-col overflow-hidden md:pr-2.5 md:pb-2.5">
         <Topbar name={name} email={email} isAdmin={isAdmin} onOpenMenu={() => setMobileOpen(true)} />
-        <main className="flex-1 overflow-y-auto p-4 pb-[calc(1rem+var(--safe-bottom,0px))] sm:p-6 sm:pb-[calc(1.5rem+var(--safe-bottom,0px))]">
+        <main
+          data-slot="page-sheet"
+          className="flex-1 overflow-y-auto bg-background p-4 pb-[calc(1rem+var(--safe-bottom,0px))] sm:p-6 sm:pb-[calc(1.5rem+var(--safe-bottom,0px))] md:rounded-2xl md:border md:border-border md:pb-6 md:shadow-card lg:p-8"
+        >
           {children}
         </main>
       </div>
