@@ -246,7 +246,7 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
             <div className="p-1.5">
               <DropdownMenu.Item
                 onSelect={() => setSettingsOpen(true)}
-                className="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm outline-none hover:bg-primary/5"
+                className="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm outline-none hover:bg-accent"
               >
                 <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                   <IconSettings className="h-4 w-4" />
@@ -256,7 +256,7 @@ export function UserMenu({ name, email, isAdmin }: { name: string; email: string
               {isAdmin && (
                 <DropdownMenu.Item
                   onSelect={() => router.push("/admin/settings")}
-                  className="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm outline-none hover:bg-primary/5"
+                  className="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm outline-none hover:bg-accent"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground transition-colors group-hover:bg-primary/10 group-hover:text-primary">
                     <IconBuildingCog className="h-4 w-4" />

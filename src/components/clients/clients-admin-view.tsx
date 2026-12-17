@@ -171,7 +171,7 @@ export function ClientsAdminView() {
                 "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                 category === t.value
                   ? "border-primary bg-primary text-primary-foreground"
-                  : "border-border text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                  : "border-border text-muted-foreground hover:bg-accent hover:text-foreground"
               )}
             >
               {t.label} <span className="opacity-70">{counts[t.value] ?? 0}</span>
@@ -208,7 +208,7 @@ export function ClientsAdminView() {
                     <tr
                       key={cl.id}
                       onClick={() => setViewing(cl)}
-                      className="cursor-pointer border-b border-border/50 align-top transition-colors last:border-0 hover:bg-primary/5"
+                      className="cursor-pointer border-b border-border/50 align-top transition-colors last:border-0 hover:bg-accent"
                     >
                       <td className="px-4 py-3">
                         <p className="font-medium">{cl.name}</p>

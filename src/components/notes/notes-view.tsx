@@ -491,7 +491,7 @@ export function NotesView() {
               type="button"
               onClick={() => setQuickFilter(f.value)}
               className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                quickFilter === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-primary/5"
+                quickFilter === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
               }`}
             >
               {f.label}

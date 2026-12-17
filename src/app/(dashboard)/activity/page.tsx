@@ -102,7 +102,7 @@ export default function MyActivityPage() {
               type="button"
               aria-label="Filter by module"
               className={cn(
-                "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input transition-colors hover:bg-primary/5",
+                "relative flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input transition-colors hover:bg-accent",
                 model && "border-primary text-primary"
               )}
             >
@@ -122,7 +122,7 @@ export default function MyActivityPage() {
                   setFilterOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                  "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent",
                   !model && "text-primary"
                 )}
               >
@@ -138,7 +138,7 @@ export default function MyActivityPage() {
                     setFilterOpen(false);
                   }}
                   className={cn(
-                    "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-primary/5",
+                    "flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-sm hover:bg-accent",
                     model === m && "text-primary"
                   )}
                 >

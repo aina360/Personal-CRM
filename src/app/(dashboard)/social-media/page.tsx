@@ -220,7 +220,7 @@ export default function SocialMediaPage() {
                 <tr
                   key={client.id}
                   onClick={() => router.push(`/social-media/${client.id}`)}
-                  className="group cursor-pointer border-b border-border last:border-b-0 hover:bg-primary/5"
+                  className="group cursor-pointer border-b border-border last:border-b-0 hover:bg-accent"
                 >
                   <td className="px-4 py-2.5">
                     <p className="font-medium">{client.name}</p>

@@ -314,7 +314,7 @@ export function InvoicesList() {
                     key={row.id}
                     onClick={() => onRowClick(row)}
                     className={cn(
-                      "group cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-primary/5",
+                      "group cursor-pointer border-b border-border last:border-0 transition-colors hover:bg-accent",
                       selected && "bg-accent/40"
                     )}
                   >
@@ -449,7 +449,7 @@ function RowIcon({
           onClick();
         }}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground",
+          "flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground",
           danger && "hover:text-destructive"
         )}
       >

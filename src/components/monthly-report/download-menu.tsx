@@ -33,7 +33,7 @@ export function DownloadMenu({ year, month, monthLabel, clientId }: { year: stri
     }
   }
 
-  const item = "cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5 data-[highlighted]:bg-primary/5";
+  const item = "cursor-pointer whitespace-nowrap rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent data-[highlighted]:bg-primary/5";
 
   return (
     <DropdownMenu.Root>

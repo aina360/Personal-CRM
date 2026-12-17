@@ -269,7 +269,7 @@ function PermissionManager() {
                         type="button"
                         onClick={() => setSelectedId(c.id)}
                         className={cn(
-                          "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-primary/5",
+                          "flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent",
                           selectedId === c.id && "bg-accent"
                         )}
                       >

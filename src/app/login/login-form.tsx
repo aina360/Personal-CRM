@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Image from "next/image";
+import { BrandLogo } from "@/components/layout/brand-logo";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,51 @@ export function LoginForm() {
     <Suspense fallback={null}>
       <LoginFormInner />
     </Suspense>
+  );
+}
+
+const PILLARS = ["Automation", "Innovation", "Navigation", "Analytics"];
+
+/**
+ * The left half of the sign-in screen on wide displays: the logo's deep teal
+ * as a field, its four tagline words as the message, and a crimson glow so
+ * the two brand colours read together. Purely decorative.
+ */
+function BrandPanel() {
+  return (
+    <div className="relative hidden overflow-hidden bg-brand-teal text-white lg:flex lg:flex-col lg:justify-between lg:p-12" aria-hidden="true">
+      <div className="pointer-events-none absolute -right-32 -top-32 h-[28rem] w-[28rem] rounded-full bg-brand-crimson/35 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-40 -left-24 h-[26rem] w-[26rem] rounded-full bg-[#0f6b66]/40 blur-3xl" />
+      <div
+        className="pointer-events-none absolute inset-0 opacity-[0.07]"
+        style={{
+          backgroundImage: "linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)",
+          backgroundSize: "48px 48px",
+        }}
+      />
+
+      <div className="relative flex items-center gap-2 text-sm font-medium text-white/80">
+        <span className="h-2 w-2 rounded-full bg-brand-crimson" />
+        Aina Tech · Operations
+      </div>
+
+      <div className="relative max-w-md">
+        <h1 className="font-display text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
+          Everything your team runs on, in one place.
+        </h1>
+        <p className="mt-4 text-base text-white/70">Leads, clients, projects, attendance and reports, all in the Aina CRM.</p>
+        <ul className="mt-10 grid grid-cols-2 gap-3">
+          {PILLARS.map((word, i) => (
+            <li key={word} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 backdrop-blur-sm">
+              <span className="font-display text-xs font-semibold tabular-nums text-[#f27a7f]">0{i + 1}</span>
+              <span className="font-display text-sm font-medium tracking-wide">{word}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <p className="relative text-xs text-white/50">© {new Date().getFullYear()} Aina Tech</p>
+    </div>
   );
 }
 
@@ -338,27 +383,34 @@ function LoginFormInner() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-background px-4">
+    <div className="grid min-h-[100dvh] bg-background lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <BrandPanel />
+      <div className="relative flex items-center justify-center overflow-hidden px-4 py-10">
+        {/* On phones there is no brand panel, so a faint crimson wash keeps the screen from reading as a bare form. */}
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl lg:hidden" aria-hidden="true" />
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: "easeOut" }}
-        className="w-full max-w-sm"
+        className="relative w-full max-w-sm"
       >
-        <Card>
-          <CardHeader>
-            <Image src="/logo.png" alt="Aina CRM" width={180} height={75} priority unoptimized className="mb-2 h-14 w-auto self-center" />
+        <Card className="shadow-raised">
+          <CardHeader className="items-center text-center">
+            <span className="mb-3 flex">
+              <BrandLogo width={180} height={75} priority className="h-14" />
+            </span>
+            <h2 className="font-display text-xl font-semibold tracking-tight">Welcome back</h2>
             <CardDescription>{CARD_COPY[mode]}</CardDescription>
           </CardHeader>
           <CardContent>
             {(mode === "login" || mode === "login-pin" || mode === "login-passkey") && (
-              <div className="mb-4 grid grid-cols-3 gap-1 rounded-md bg-muted p-1">
+              <div className="mb-4 grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
                 <button
                   type="button"
                   onClick={() => switchMode("login")}
                   className={cn(
                     "rounded-sm py-1.5 text-sm font-medium transition-colors",
-                    method === "password" ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    method === "password" ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   Password
@@ -368,7 +420,7 @@ function LoginFormInner() {
                   onClick={() => switchMode("login-pin")}
                   className={cn(
                     "rounded-sm py-1.5 text-sm font-medium transition-colors",
-                    method === "pin" ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    method === "pin" ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   Mobile &amp; PIN
@@ -378,7 +430,7 @@ function LoginFormInner() {
                   onClick={() => switchMode("login-passkey")}
                   className={cn(
                     "rounded-sm py-1.5 text-sm font-medium transition-colors",
-                    method === "passkey" ? "bg-card shadow-sm" : "text-muted-foreground hover:text-foreground"
+                    method === "passkey" ? "bg-card text-foreground shadow-sm ring-1 ring-border" : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   Passkey
@@ -691,6 +743,7 @@ function LoginFormInner() {
           Access is invite-only. Contact your admin if you need an account.
         </p>
       </motion.div>
+      </div>
     </div>
   );
 }

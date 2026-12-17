@@ -97,7 +97,7 @@ export function FilterMenu({ facets, className }: { facets: FilterFacet[]; class
           type="button"
           aria-label={activeCount ? `Filters (${activeCount} active)` : "Filters"}
           className={cn(
-            "relative flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-primary/5",
+            "relative flex h-9 w-9 items-center justify-center rounded-md border border-input transition-colors hover:bg-accent",
             activeCount > 0 && "border-primary text-primary",
             className
           )}
@@ -153,7 +153,7 @@ export function FilterMenu({ facets, className }: { facets: FilterFacet[]; class
                     onClick={() => setExpanded((k) => (k === facet.key ? null : facet.key))}
                     aria-expanded={isOpen}
                     aria-controls={`filter-facet-${facet.key}`}
-                    className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-primary/5"
+                    className="flex w-full items-center justify-between gap-2 rounded-sm px-2 py-2 text-left text-sm hover:bg-accent"
                   >
                     <span className="min-w-0">
                       <span className="block text-xs text-muted-foreground">{facet.label}</span>
@@ -195,7 +195,7 @@ export function FilterMenu({ facets, className }: { facets: FilterFacet[]; class
                               if (!facet.multiple) setExpanded(null);
                             }}
                             className={cn(
-                              "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-primary/5",
+                              "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-accent",
                               noneSelected && "bg-accent/60"
                             )}
                           >
@@ -223,7 +223,7 @@ export function FilterMenu({ facets, className }: { facets: FilterFacet[]; class
                                   }
                                 }}
                                 className={cn(
-                                  "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-primary/5",
+                                  "flex w-full items-center justify-between gap-2 rounded-sm px-3 py-1.5 text-left text-sm hover:bg-accent",
                                   isChecked && "bg-accent/60"
                                 )}
                               >

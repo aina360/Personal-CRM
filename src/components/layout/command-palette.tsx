@@ -404,7 +404,7 @@ export function CommandPalette() {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Search"
-          className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+          className="flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
         >
           <IconSearch className="h-5 w-5" />
         </button>
@@ -441,7 +441,7 @@ export function CommandPalette() {
                     setQuery("");
                     inputRef.current?.focus();
                   }}
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   <IconX className="h-3.5 w-3.5" />
                 </button>
@@ -476,7 +476,7 @@ export function CommandPalette() {
                           type="button"
                           onClick={() => setQuery(s)}
                           className={cn(
-                            "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-primary/5",
+                            "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-accent",
                             activeItemId === `cmdk-search-${s}` && "bg-primary/5"
                           )}
                         >
@@ -538,7 +538,7 @@ export function CommandPalette() {
                           type="button"
                           onClick={() => goToModule(mod)}
                           className={cn(
-                            "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-primary/5",
+                            "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-accent",
                             activeItemId === `cmdk-module-${mod.href}` && "bg-primary/5"
                           )}
                         >
@@ -602,7 +602,7 @@ function ResultRow({
       type="button"
       onClick={() => onSelect(result)}
       className={cn(
-        "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-primary/5",
+        "flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left text-sm hover:bg-accent",
         highlighted && "bg-primary/5"
       )}
     >

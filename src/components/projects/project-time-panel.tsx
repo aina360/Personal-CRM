@@ -372,7 +372,7 @@ export function ProjectTimePanel({
                 </thead>
                 <tbody>
                   {byPerson.map((p) => (
-                    <tr key={p.user.id} className="border-b border-border/50 last:border-0 hover:bg-primary/5">
+                    <tr key={p.user.id} className="border-b border-border/50 last:border-0 hover:bg-accent">
                       <td className="py-2 pr-3">
                         <span className="flex items-center gap-2">
                           <Avatar src={p.user.avatarDataUrl} name={p.user.name} />
@@ -427,7 +427,7 @@ export function ProjectTimePanel({
             <h3 className="text-sm font-medium">Entries</h3>
             <div className="flex max-h-72 flex-col gap-1.5 overflow-y-auto">
               {entries.map((entry) => (
-                <div key={entry.id} className="flex items-start justify-between gap-3 rounded-md bg-accent/50 p-2.5 text-sm hover:bg-primary/5">
+                <div key={entry.id} className="flex items-start justify-between gap-3 rounded-md bg-accent/50 p-2.5 text-sm hover:bg-accent">
                   <span className="flex min-w-0 items-start gap-2">
                     <Avatar src={entry.user.avatarDataUrl} name={entry.user.name} />
                     <span className="min-w-0">
@@ -457,7 +457,7 @@ export function ProjectTimePanel({
                         type="button"
                         onClick={() => setDeleting(entry)}
                         aria-label={`Delete ${formatDuration(entry.minutes)} entry`}
-                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
                       >
                         <IconTrash className="h-3.5 w-3.5" />
                       </button>

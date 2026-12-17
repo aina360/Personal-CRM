@@ -139,7 +139,7 @@ export function ClientPipeline() {
             <button
               type="button"
               onClick={() => toggle(client.id)}
-              className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-primary/5"
+              className="flex w-full items-start justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-accent"
               aria-expanded={isOpen}
             >
               <div className="min-w-0 flex-1">

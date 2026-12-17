@@ -113,7 +113,7 @@ export function DashboardShell({
         aria-hidden={!mobileOpen}
         onClick={() => setMobileOpen(false)}
         style={{ opacity: mobileOpen ? 1 : 0, pointerEvents: mobileOpen ? "auto" : "none" }}
-        className="fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 md:hidden"
+        className="fixed inset-0 z-40 bg-[#021616]/60 backdrop-blur-[2px] transition-opacity duration-300 md:hidden"
       />
       <div
         style={{ transform: mobileOpen ? "translateX(0)" : "translateX(-100%)" }}

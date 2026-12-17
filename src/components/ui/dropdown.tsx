@@ -65,7 +65,7 @@ export function Dropdown({
           type="button"
           disabled={disabled}
           className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-transparent px-3 text-sm transition-colors hover:border-ring/50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
+            "flex w-full items-center justify-between gap-2 rounded-md border border-input bg-card px-3 text-sm shadow-xs transition-[color,border-color,box-shadow] hover:border-ring/40 focus-visible:border-ring focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/15 disabled:cursor-not-allowed disabled:opacity-50",
             size === "sm" ? "h-8 px-2 text-xs" : "h-9",
             className
           )}
@@ -85,7 +85,7 @@ export function Dropdown({
         <Popover.Content
           align="start"
           sideOffset={6}
-          className="z-50 max-h-64 w-[var(--radix-popover-trigger-width)] min-w-32 overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+          className="z-50 max-h-64 w-[var(--radix-popover-trigger-width)] min-w-32 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-raised"
         >
           {options.length === 0 ? (
             <div className="px-2 py-3 text-center text-sm text-muted-foreground">{emptyMessage}</div>
@@ -99,8 +99,8 @@ export function Dropdown({
                   setOpen(false);
                 }}
                 className={cn(
-                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-primary/5",
-                  opt.value === value && "bg-accent/60"
+                  "flex w-full items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none hover:bg-accent hover:text-accent-foreground",
+                  opt.value === value && "bg-primary/8 font-medium"
                 )}
               >
                 <span className="flex min-w-0 items-center gap-2">

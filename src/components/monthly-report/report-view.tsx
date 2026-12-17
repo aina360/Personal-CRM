@@ -232,7 +232,7 @@ export function MonthlyReportView({ canDownload }: { canDownload: boolean }) {
                     // Overdue: the edit deadline has passed and a line is still at an early stage.
                     const overdue = !!e.editDueDate && e.editDueDate < today && e.posts.some((p) => ["IDEA", "EDITING", "CHANGES"].includes(p.status));
                     return (
-                      <tr key={e.id} onClick={() => setOpen({ entry: e })} className="cursor-pointer border-b border-border/50 align-top transition-colors last:border-0 hover:bg-primary/5">
+                      <tr key={e.id} onClick={() => setOpen({ entry: e })} className="cursor-pointer border-b border-border/50 align-top transition-colors last:border-0 hover:bg-accent">
                         <td className="whitespace-nowrap px-4 py-3">
                           <p className="font-medium">{format(parseISO(e.date), "dd MMM yyyy")}</p>
                           <p className="text-xs text-muted-foreground">{format(parseISO(e.date), "EEEE")}</p>

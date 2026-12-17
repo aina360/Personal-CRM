@@ -218,7 +218,7 @@ export default function DepartmentDetailPage() {
                         type="button"
                         onClick={() => setDetailsUser(u)}
                         aria-label={`View details for ${fullName(u)}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       >
                         <IconInfo className="h-4 w-4" />
                       </button>
@@ -228,7 +228,7 @@ export default function DepartmentDetailPage() {
                         type="button"
                         onClick={() => setPermsUser(u)}
                         aria-label={`Manage permissions for ${fullName(u)}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       >
                         <IconShield className="h-4 w-4" />
                       </button>
@@ -238,7 +238,7 @@ export default function DepartmentDetailPage() {
                         type="button"
                         onClick={() => setResetUser(u)}
                         aria-label={`Reset password for ${fullName(u)}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                       >
                         <IconKey className="h-4 w-4" />
                       </button>

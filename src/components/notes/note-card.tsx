@@ -215,21 +215,21 @@ export function NoteCard({
                   >
                     <DropdownMenu.Item
                       onSelect={onOpen}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent"
                     >
                       <IconPencil className="h-4 w-4" />
                       Edit
                     </DropdownMenu.Item>
                     <DropdownMenu.Item
                       onSelect={onTogglePin}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent"
                     >
                       <IconPin className="h-4 w-4" />
                       {note.isPinned ? "Unpin" : "Pin"}
                     </DropdownMenu.Item>
                     <DropdownMenu.Item
                       onSelect={onDuplicate}
-                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-primary/5"
+                      className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none hover:bg-accent"
                     >
                       <IconCopy className="h-4 w-4" />
                       Duplicate

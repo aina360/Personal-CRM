@@ -380,7 +380,7 @@ function MembersTab({
                           type="button"
                           onClick={() => setPermsUser(m.user)}
                           aria-label={`Manage permissions for ${fullName(m.user)}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary/5 hover:text-foreground"
+                          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
                           <IconShield className="h-4 w-4" />
                         </button>
@@ -424,7 +424,7 @@ function MembersTab({
                     type="button"
                     disabled={adding === c.id}
                     onClick={() => addMember(c)}
-                    className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-primary/5 disabled:opacity-50"
+                    className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm transition-colors hover:bg-accent disabled:opacity-50"
                   >
                     <UserAvatar name={c.name} className="h-7 w-7 shrink-0 text-xs" />
                     <span className="min-w-0 flex-1">

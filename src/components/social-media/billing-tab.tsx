@@ -226,7 +226,7 @@ function PaymentRow({ payment, amount, canEdit, send }: { payment: Payment; amou
               type="button"
               aria-label={`Remove ${payment.label}`}
               onClick={() => setConfirm("part")}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
             >
               <IconTrash className="h-3.5 w-3.5" />
             </button>

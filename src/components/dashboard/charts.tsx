@@ -212,7 +212,7 @@ function LineArea({ data, height, filled }: { data: Slice[]; height: number; fil
   }));
   const line = pts.map((p, i) => `${i === 0 ? "M" : "L"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const area = `${line} L${pts[pts.length - 1].x.toFixed(1)},${padTop + innerH} L${pts[0].x.toFixed(1)},${padTop + innerH} Z`;
-  const accent = data[0]?.color ?? "#dc2626";
+  const accent = data[0]?.color ?? "#b71a20";
 
   return (
     <div style={{ minHeight: height }}>
@@ -476,7 +476,7 @@ function Radar({ data, height }: { data: Slice[]; height: number }) {
     return { x, y, d };
   });
   const poly = vertices.map((v) => `${v.x.toFixed(1)},${v.y.toFixed(1)}`).join(" ");
-  const accent = data[0]?.color ?? "#dc2626";
+  const accent = data[0]?.color ?? "#b71a20";
 
   return (
     <div className="flex flex-col items-center gap-2" style={{ minHeight: height }}>

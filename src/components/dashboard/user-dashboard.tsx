@@ -215,7 +215,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
     <div className="flex flex-col gap-5">
       {/* Greeting + today's attendance */}
       <Card className="overflow-hidden">
-        <CardContent className="flex flex-col gap-4 bg-gradient-to-br from-primary/15 via-primary/5 to-transparent p-5 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="flex flex-col gap-4 bg-gradient-to-br from-primary/12 via-card to-teal-text/10 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
               <h1 className="text-xl font-semibold">
@@ -322,7 +322,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
           {tasks.upcoming.map((t) => {
             const overdue = t.dueDate && parseISO(t.dueDate) < new Date();
             return (
-              <Link key={t.id} href="/tasks" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+              <Link key={t.id} href="/tasks" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{t.title}</span>
                   <span className="mt-0.5 flex items-center gap-1.5">
@@ -351,7 +351,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
           emptyLabel="Nothing scheduled."
         >
           {meetings.map((m) => (
-            <Link key={m.id} href="/meetings" className="flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-primary/5">
+            <Link key={m.id} href="/meetings" className="flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-accent">
               <span className="truncate text-sm">{m.title}</span>
               <span className="text-xs text-muted-foreground">
                 {whenLabel(m.startsAt)}
@@ -371,7 +371,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
             emptyLabel="No active leads."
           >
             {leads.recent.map((l) => (
-              <Link key={l.id} href="/leads" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+              <Link key={l.id} href="/leads" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{l.name}</span>
                   {l.company && <span className="block truncate text-xs text-muted-foreground">{l.company}</span>}
@@ -413,7 +413,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
             emptyLabel="No projects yet."
           >
             {data.projects.recent.map((p) => (
-              <Link key={p.id} href="/projects" className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+              <Link key={p.id} href="/projects" className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm">{p.name}</span>
@@ -486,7 +486,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
               emptyLabel="No open quotations."
             >
               {data.crm.quotations.recent.map((q) => (
-                <Link key={q.id} href="/quotations" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+                <Link key={q.id} href="/quotations" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{q.clientName}</span>
                     <span className="text-xs text-muted-foreground">{q.number}</span>
@@ -509,7 +509,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
               emptyLabel="No open invoices."
             >
               {data.crm.invoices.recent.map((i) => (
-                <Link key={i.id} href="/invoices" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+                <Link key={i.id} href="/invoices" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                   <span className="min-w-0">
                     <span className="block truncate text-sm">{i.clientName}</span>
                     <span className="text-xs text-muted-foreground">{i.number}</span>
@@ -532,7 +532,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
               emptyLabel="No calls logged yet."
             >
               {data.crm.calls.map((c) => (
-                <Link key={c.id} href="/calls" className="flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-primary/5">
+                <Link key={c.id} href="/calls" className="flex flex-col gap-0.5 px-4 py-2.5 transition-colors hover:bg-accent">
                   <span className="truncate text-sm">{c.clientName}</span>
                   <span className="text-xs text-muted-foreground">
                     {pretty(c.callType)} · {format(parseISO(c.startTime), "MMM d, h:mm a")}
@@ -578,7 +578,7 @@ export function UserDashboard({ firstName }: { firstName: string }) {
             emptyLabel="Nothing in progress."
           >
             {data.socialMedia.content.map((c) => (
-              <Link key={c.id} href="/clients" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-primary/5">
+              <Link key={c.id} href="/clients" className="flex items-center justify-between gap-3 px-4 py-2.5 transition-colors hover:bg-accent">
                 <span className="min-w-0">
                   <span className="block truncate text-sm">{c.title}</span>
                   <span className="block truncate text-xs text-muted-foreground">
@@ -686,7 +686,7 @@ function StatTile({
           <span
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
-              tone === "danger" ? "bg-destructive/10 text-destructive" : tone === "primary" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+              tone === "danger" ? "bg-destructive/10 text-destructive" : tone === "primary" ? "bg-primary/10 text-primary" : "bg-accent text-teal-text"
             )}
           >
             {icon}
@@ -695,7 +695,7 @@ function StatTile({
             <span className="truncate text-xs text-muted-foreground">{label}</span>
             <span
               className={cn(
-                "text-2xl font-semibold tabular-nums",
+                "font-display text-2xl font-semibold tabular-nums",
                 tone === "danger" && "text-destructive",
                 tone === "primary" && "text-primary"
               )}

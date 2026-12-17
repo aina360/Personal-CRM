@@ -299,7 +299,7 @@ export const FilesTab = forwardRef<TabCreateHandle, { clientId: string; onChange
                         e.stopPropagation();
                         openEditFolder(folder);
                       }}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
                     >
                       <IconPencil className="h-3.5 w-3.5" />
                     </button>
@@ -312,7 +312,7 @@ export const FilesTab = forwardRef<TabCreateHandle, { clientId: string; onChange
                         e.stopPropagation();
                         setDeleteFolderTarget(folder);
                       }}
-                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+                      className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
                     >
                       <IconTrash className="h-3.5 w-3.5" />
                     </button>
@@ -357,7 +357,7 @@ export const FilesTab = forwardRef<TabCreateHandle, { clientId: string; onChange
               type="button"
               aria-label={`Rename ${activeFolder.name}`}
               onClick={() => openEditFolder(activeFolder)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
             >
               <IconPencil className="h-3.5 w-3.5" />
             </button>
@@ -367,7 +367,7 @@ export const FilesTab = forwardRef<TabCreateHandle, { clientId: string; onChange
               type="button"
               aria-label={`Delete ${activeFolder.name}`}
               onClick={() => setDeleteFolderTarget(activeFolder)}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-primary/5 hover:text-destructive"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-destructive"
             >
               <IconTrash className="h-3.5 w-3.5" />
             </button>

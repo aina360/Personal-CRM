@@ -125,7 +125,7 @@ export function ProjectSupportersCard({
           {project.supporters.map((s) => {
             const minutes = minutesByUser.get(s.user.id) ?? 0;
             return (
-              <div key={s.id} className="flex items-center justify-between gap-2 rounded-md bg-accent/50 px-2 py-1.5 text-sm hover:bg-primary/5">
+              <div key={s.id} className="flex items-center justify-between gap-2 rounded-md bg-accent/50 px-2 py-1.5 text-sm hover:bg-accent">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary/10 text-[10px] font-medium text-primary">
                     {s.user.avatarDataUrl ? (
