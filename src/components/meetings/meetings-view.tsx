@@ -52,9 +52,14 @@ interface Meeting {
   status: MeetingStatus;
   organizer: MeetingUser;
   attendees: MeetingUser[];
-  client?: { id: string; name: string } | null;
+  client?: { id: string; name: string; deletedAt: string | null } | null;
   remindAt: string | null;
   createdAt: string;
+}
+
+/** A meeting keeps the client it was with even after that client goes to Trash, so say so. */
+function clientLabel(client: NonNullable<Meeting["client"]>) {
+  return client.deletedAt ? `${client.name} (deleted)` : client.name;
 }
 
 const STATUS_OPTIONS = [
@@ -469,6 +474,7 @@ export function MeetingsView({ scope }: { scope?: "social-media" | "crm" | `team
                         )}
                       >
                         <p className="line-clamp-2 text-sm font-medium">{m.title}</p>
+                        {m.client && <p className="mt-1 truncate text-xs text-muted-foreground">🤝 {clientLabel(m.client)}</p>}
                         <div className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                           <IconClock className="h-3.5 w-3.5 shrink-0" />
                           <span>{format(parseISO(m.startsAt), "EEE, MMM d · h:mm a")}</span>
@@ -640,7 +646,7 @@ function MeetingCard({
       </div>
       {m.client && (
         <p className="truncate text-sm text-muted-foreground">
-          🤝 Client: <span className="font-medium text-foreground">{m.client.name}</span>
+          🤝 Client: <span className="font-medium text-foreground">{clientLabel(m.client)}</span>
         </p>
       )}
       {m.location && (
@@ -712,7 +718,7 @@ function MeetingDialog({
     const options = [{ value: "", label: "No client" }, ...clients.map((c) => ({ value: c.id, label: c.name }))];
     // A meeting keeps showing its client even if this person can no longer pick it from the list.
     if (meeting?.client && !clients.some((c) => c.id === meeting.client!.id)) {
-      options.push({ value: meeting.client.id, label: meeting.client.name });
+      options.push({ value: meeting.client.id, label: clientLabel(meeting.client) });
     }
     return options;
   }, [clients, meeting]);

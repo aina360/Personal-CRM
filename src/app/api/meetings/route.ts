@@ -13,7 +13,7 @@ import { canPickMeetingClient } from "@/lib/meeting-clients";
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
   attendees: { select: { id: true, name: true, email: true }, orderBy: { name: "asc" as const } },
-  client: { select: { id: true, name: true } },
+  client: { select: { id: true, name: true, deletedAt: true } },
 };
 
 /**

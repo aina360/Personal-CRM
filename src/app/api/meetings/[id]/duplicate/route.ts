@@ -8,7 +8,7 @@ import { canManageMeeting } from "@/lib/meetings";
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
   attendees: { select: { id: true, name: true, email: true }, orderBy: { name: "asc" as const } },
-  client: { select: { id: true, name: true } },
+  client: { select: { id: true, name: true, deletedAt: true } },
 };
 
 /**
@@ -27,7 +27,10 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const existing = await db.meeting.findUnique({ where: { id }, include: { attendees: { select: { id: true } } } });
+  const existing = await db.meeting.findUnique({
+    where: { id },
+    include: { attendees: { select: { id: true } }, client: { select: { deletedAt: true } } },
+  });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   const attendeeIds = existing.attendees.map((a) => a.id);
@@ -37,7 +40,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       title: `${existing.title} (Copy)`,
       description: existing.description,
       location: existing.location,
-      clientId: existing.clientId,
+      // A client that's in Trash stays on the original but isn't carried onto new meetings.
+      clientId: existing.client?.deletedAt ? null : existing.clientId,
       startsAt: existing.startsAt,
       endsAt: existing.endsAt,
       status: "SCHEDULED",
