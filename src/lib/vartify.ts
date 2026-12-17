@@ -113,12 +113,18 @@ export interface VartifyTemplate {
   status: string;
   body: string;
   variableCount: number;
+  headerText: string | null;
+  footer: string | null;
+  buttons: string[];
 }
 
-/** GET /whatsapp/templates — the approved (sendable) templates. */
-export async function listVartifyTemplates(): Promise<VartifyTemplate[]> {
+/**
+ * GET /whatsapp/templates — the approved (sendable) templates, or with
+ * `all` every template whatever Meta's verdict (pending, rejected…).
+ */
+export async function listVartifyTemplates(opts: { all?: boolean } = {}): Promise<VartifyTemplate[]> {
   const cfg = await requireConfig();
-  const d = await call<{ data?: Record<string, unknown>[] }>(cfg, "GET", "/whatsapp/templates");
+  const d = await call<{ data?: Record<string, unknown>[] }>(cfg, "GET", `/whatsapp/templates${opts.all ? "?status=all" : ""}`);
   return (d.data ?? []).map((t) => {
     const body = typeof t.body === "string" ? t.body : "";
     return {
@@ -128,8 +134,28 @@ export async function listVartifyTemplates(): Promise<VartifyTemplate[]> {
       status: String(t.status ?? ""),
       body,
       variableCount: templateVariableCount({ body, variable_count: typeof t.variable_count === "number" ? t.variable_count : null }),
+      headerText: typeof t.header_text === "string" ? t.header_text : null,
+      footer: typeof t.footer === "string" ? t.footer : null,
+      buttons: Array.isArray(t.buttons)
+        ? t.buttons.map((b) => (b && typeof b === "object" ? String((b as Record<string, unknown>).text ?? "") : "")).filter(Boolean)
+        : [],
     };
   });
+}
+
+/**
+ * POST /whatsapp/templates — creates the template in Aina Tech's Vartify
+ * workspace and submits it to Meta, which usually decides within minutes.
+ * Takes the payload from toVartifyTemplatePayload (whatsapp-templates-core).
+ */
+export async function createVartifyTemplate(payload: Record<string, unknown>): Promise<{ name: string; status: string; message: string | null }> {
+  const cfg = await requireConfig();
+  const d = await call<{ data?: Record<string, unknown>; message?: string }>(cfg, "POST", "/whatsapp/templates", payload);
+  return {
+    name: String(d.data?.name ?? payload.name ?? ""),
+    status: String(d.data?.status ?? "PENDING"),
+    message: typeof d.message === "string" ? d.message : null,
+  };
 }
 
 // ─── sending ──────────────────────────────────────────────────────────────
@@ -182,7 +208,9 @@ export interface VartifyConversation {
   contactName: string | null;
   windowOpen: boolean;
   lastInboundAt: string | null;
+  lastMessageAt: string | null;
   unreadCount: number;
+  lastMessage: { body: string | null; direction: "in" | "out"; status: string | null; sentAt: string | null } | null;
 }
 
 export interface VartifyMessage {
@@ -207,8 +235,43 @@ function toConversation(c: Record<string, unknown>): VartifyConversation {
     contactName: typeof contact.name === "string" ? contact.name : null,
     windowOpen: c.window_open === true,
     lastInboundAt: typeof c.last_inbound_at === "string" ? c.last_inbound_at : null,
+    lastMessageAt: typeof c.last_message_at === "string" ? c.last_message_at : null,
     unreadCount: Number(c.unread_count ?? 0),
+    lastMessage: toLastMessage(c.last_message),
   };
+}
+
+function toLastMessage(raw: unknown): VartifyConversation["lastMessage"] {
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as Record<string, unknown>;
+  return {
+    body: typeof m.body === "string" ? m.body : null,
+    direction: m.direction === "in" ? "in" : "out",
+    status: typeof m.status === "string" ? m.status : null,
+    sentAt: typeof m.sent_at === "string" ? m.sent_at : null,
+  };
+}
+
+/**
+ * GET /conversations?channel=whatsapp — newest first, 25 at a time. `cursor`
+ * is the previous page's nextCursor. `q` matches part of a name or number.
+ */
+export async function listVartifyConversations(opts: {
+  q?: string;
+  filter?: "unread" | "unreplied";
+  cursor?: string;
+}): Promise<{ conversations: VartifyConversation[]; nextCursor: string | null }> {
+  const cfg = await requireConfig();
+  const params = new URLSearchParams({ channel: "whatsapp" });
+  if (opts.q) params.set("q", opts.q);
+  if (opts.filter) params.set(opts.filter, "1");
+  if (opts.cursor) params.set("cursor", opts.cursor);
+  const d = await call<{ data?: Record<string, unknown>[]; meta?: { next_cursor?: string | null } }>(
+    cfg,
+    "GET",
+    `/conversations?${params.toString()}`
+  );
+  return { conversations: (d.data ?? []).map(toConversation), nextCursor: d.meta?.next_cursor ?? null };
 }
 
 /** GET /conversations/{id} — includes the contact's phone and whether the 24-hour window is open. */

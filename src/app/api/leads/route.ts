@@ -95,6 +95,9 @@ const bodySchema = z.object({
   meetingStatus: z.enum(["SCHEDULED", "DUE", "COMPLETED"]).optional().nullable(),
   departmentId: z.string().optional().nullable(),
   assignedToId: z.string().optional().nullable(),
+  // Set by the WhatsApp inbox's "Add as lead": the person is already chatting,
+  // so the welcome WhatsApp and email would only repeat the conversation.
+  skipWelcome: z.boolean().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -144,7 +147,7 @@ export async function POST(req: NextRequest) {
   broadcastLeadChange("lead_created", lead);
   // Welcome automations (WhatsApp Settings and Email Settings) — after the
   // response, so a slow Vartify or mail server never holds up saving the lead.
-  after(() => Promise.all([sendWelcomeWhatsApp(lead.id), sendWelcomeEmail(lead.id)]));
+  if (!data.skipWelcome) after(() => Promise.all([sendWelcomeWhatsApp(lead.id), sendWelcomeEmail(lead.id)]));
 
   return NextResponse.json({ lead }, { status: 201 });
 }

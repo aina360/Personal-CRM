@@ -64,6 +64,12 @@ enum ManagedModule {
   /// software/website department have it without a grant; this widens it to
   /// anyone else (see src/lib/websites-access.ts).
   WEBSITES
+  /// WhatsApp: the inbox of Aina Tech's business number and its message
+  /// templates (/whatsapp). Flat, company-wide (one number for everyone):
+  /// Read sees every chat, Update replies, Create makes templates. Admins
+  /// have it all without a grant (see src/lib/whatsapp-access.ts). A lead's
+  /// own chat stays governed by the lead's permissions.
+  WHATSAPP
 }
 
 /// A personal note. Visibility is its own fixed 3-tier floor (Admin/Super

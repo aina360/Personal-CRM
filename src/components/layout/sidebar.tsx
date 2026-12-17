@@ -22,6 +22,7 @@ import {
   IconTasks,
   IconProjects,
   IconMessage,
+  IconSend,
   IconQuotations,
   IconInvoices,
   IconBuilding,
@@ -134,6 +135,9 @@ const clientsNavItem: NavItem = { href: "/clients", label: "Clients", icon: Icon
  */
 const websitesNavItem: NavItem = { href: "/websites", label: "Websites", icon: IconMonitor, group: "workspace" };
 
+/** Aina Tech's WhatsApp inbox and templates — Admins, and anyone granted WHATSAPP in the Permission Manager. */
+const whatsappNavItem: NavItem = { href: "/whatsapp", label: "WhatsApp", icon: IconSend, group: "workspace" };
+
 const monthlyReportNavItem: NavItem = { href: "/monthly-report", label: "Client Monthly Report", icon: IconCalendar, group: "workspace" };
 
 const teamNavItem: NavItem = { href: "/social-media/team", label: "Social Media Team", icon: IconUsers, group: "workspace" };
@@ -217,6 +221,7 @@ const BLOCKABLE_HREF_MODULE: Partial<Record<string, ManagedModule>> = {
   "/expenses": "EXPENSES",
   "/monthly-report": "MONTHLY_REPORT",
   "/websites": "WEBSITES",
+  "/whatsapp": "WHATSAPP",
   "/notes": "NOTES",
 };
 
@@ -824,6 +829,12 @@ export function Sidebar({
   // the separate client accounts list.
   if (isAdmin) {
     insertAfter("/leads", { ...clientsNavItem, label: "Department Clients" });
+  }
+
+  // WhatsApp inbox: admins, and anyone granted WHATSAPP in the Permission
+  // Manager (the page itself checks which actions, see getWhatsAppAccess).
+  if (isAdmin || managedModuleSet.has("WHATSAPP")) {
+    insertAfter("/leads", whatsappNavItem);
   }
 
   // Websites: admins, the Software department, and anyone granted it in the

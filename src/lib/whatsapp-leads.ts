@@ -1,5 +1,7 @@
 import { db } from "@/lib/db";
 import { notifyAndPush } from "@/lib/notify";
+import { emitToAdmins, emitToUser } from "@/lib/socket-emit";
+import { whatsAppReaderIds } from "@/lib/whatsapp-access";
 import { getVartifyConversation, sendWhatsApp, VartifyError } from "@/lib/vartify";
 import {
   isWelcomeVarField,
@@ -36,6 +38,51 @@ export async function findLeadByPhone(e164: string) {
   return candidates.find((l) => toE164(l.phone) === e164) ?? null;
 }
 
+export interface InboxLead {
+  id: string;
+  name: string;
+  status: string;
+  product: string | null;
+  assignee: string | null;
+}
+
+/**
+ * The lead for each of these WhatsApp numbers (keyed by E.164), for the
+ * inbox. One query for the whole page of chats, matched the same way as
+ * findLeadByPhone.
+ */
+export async function findLeadsByPhones(phones: (string | null)[]): Promise<Map<string, InboxLead>> {
+  const out = new Map<string, InboxLead>();
+  const wanted = new Set(phones.map((p) => toE164(p)).filter((p): p is string => !!p));
+  if (wanted.size === 0) return out;
+  const tails = [...new Set([...wanted].map((p) => p.replace(/\D/g, "").slice(-4)))];
+  const candidates = await db.lead.findMany({
+    where: { deletedAt: null, OR: tails.map((tail) => ({ phone: { contains: tail } })) },
+    orderBy: { updatedAt: "desc" },
+    take: 2000,
+    select: { id: true, name: true, phone: true, status: true, product: true, assignedTo: { select: { name: true, surname: true } } },
+  });
+  for (const l of candidates) {
+    const e164 = toE164(l.phone);
+    if (!e164 || !wanted.has(e164) || out.has(e164)) continue;
+    out.set(e164, {
+      id: l.id,
+      name: l.name,
+      status: l.status,
+      product: l.product,
+      assignee: l.assignedTo ? [l.assignedTo.name, l.assignedTo.surname].filter(Boolean).join(" ") : null,
+    });
+  }
+  return out;
+}
+
+/** Tells every open WhatsApp page (Admins and WHATSAPP grant holders) that a chat changed, so it reloads. */
+export async function broadcastWhatsAppChange(conversationId: number) {
+  const payload = { conversationId };
+  emitToAdmins("whatsapp_message", payload);
+  for (const userId of await whatsAppReaderIds()) emitToUser(userId, "whatsapp_message", payload);
+}
+
 /**
  * Handles one message.received webhook after it has been stored: asks Vartify
  * whose conversation it is (the webhook itself carries no phone number), ties
@@ -45,6 +92,7 @@ export async function findLeadByPhone(e164: string) {
 export async function processInboundWhatsApp(inboundId: string) {
   const inbound = await db.whatsAppInbound.findUnique({ where: { id: inboundId } });
   if (!inbound) return;
+  await broadcastWhatsAppChange(inbound.conversationId).catch((err) => console.error("[whatsapp] broadcast failed", err));
 
   const conversation = await getVartifyConversation(inbound.conversationId);
   if (!conversation?.phone) return;

@@ -49,6 +49,8 @@ export async function GET() {
         return isAdmin(user) || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT");
       case "/websites":
         return websiteAccess.canRead;
+      case "/whatsapp":
+        return isAdmin(user) || managedModuleSet.has("WHATSAPP");
       default:
         return false;
     }
