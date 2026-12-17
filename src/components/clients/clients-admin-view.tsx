@@ -16,6 +16,7 @@ import { HelpDialog, HelpSection } from "@/components/ui/help-dialog";
 import { istDateKey } from "@/lib/attendance";
 import { birthdayInfo } from "@/lib/birthdays";
 import { ClientFormDialog } from "@/components/clients/client-form-dialog";
+import { DepartmentClientsSection } from "@/components/clients/department-clients-section";
 import {
   CATEGORIES,
   categoryLabel,
@@ -52,6 +53,8 @@ export function ClientsAdminView() {
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [counts, setCounts] = useState<Record<string, number>>({ ALL: 0 });
+  // A failed load must not read as "No clients yet".
+  const [loadFailed, setLoadFailed] = useState(false);
   const [category, setCategory] = useState<ClientCategory | "ALL">("ALL");
   const [query, setQuery] = useState("");
   const [viewing, setViewing] = useState<ClientRow | null>(null);
@@ -90,8 +93,10 @@ export function ClientsAdminView() {
         setTotal(data.total ?? 0);
         setHasMore(!!data.hasMore);
         setCounts(data.counts ?? { ALL: 0 });
+        setLoadFailed(false);
       } else {
         setClients([]);
+        setLoadFailed(true);
       }
     },
     [category, q] // eslint-disable-line react-hooks/exhaustive-deps
@@ -141,7 +146,7 @@ export function ClientsAdminView() {
           <h1 className="text-xl font-semibold">Clients</h1>
           <HelpDialog title="Clients — help">
             <HelpSection heading="What this page is for">
-              <p>A company-wide directory of who you build for — category, owner contact details, which team handles them, and product dates. This is separate from the Social Media module&apos;s own Clients list.</p>
+              <p>Every client in one place. <strong>Client accounts</strong> are the company-wide directory of who you build for — product category, owner contact details, team and product dates — added here or when a Won lead is handed over. <strong>Department clients</strong>, below, are each department&apos;s own working clients from Department Clients, shown here read-only; open one to edit it.</p>
             </HelpSection>
             <HelpSection heading="Who can see this">
               <p>Admins and Super Admins only.</p>
@@ -158,6 +163,11 @@ export function ClientsAdminView() {
           <IconPlus className="h-4 w-4" />
           Add client
         </Button>
+      </div>
+
+      <div className="-mb-3">
+        <h2 className="text-base font-semibold">Client accounts</h2>
+        <p className="text-xs text-muted-foreground">Company-wide accounts by product, with team and contract dates.</p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -185,8 +195,19 @@ export function ClientsAdminView() {
         <SkeletonTable rows={6} columns={5} />
       ) : clients.length === 0 ? (
         <Card>
-          <CardContent className="py-12 text-center text-sm text-muted-foreground">
-            {counts.ALL === 0 ? "No clients yet. Add the first one." : "No clients match."}
+          <CardContent className="flex flex-col items-center gap-3 py-10 text-center text-sm text-muted-foreground">
+            {loadFailed ? (
+              <>
+                Couldn&apos;t load client accounts.
+                <Button type="button" variant="outline" size="sm" onClick={() => load()}>
+                  Try again
+                </Button>
+              </>
+            ) : counts.ALL === 0 ? (
+              "No client accounts yet. Add one, or hand over a Won lead to create one."
+            ) : (
+              "No client accounts match."
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -264,6 +285,8 @@ export function ClientsAdminView() {
           )}
         </div>
       )}
+
+      <DepartmentClientsSection query={query} />
 
       <Dialog open={detail.open} onOpenChange={(v) => !v && setViewing(null)}>
         <DialogContent size="lg">
