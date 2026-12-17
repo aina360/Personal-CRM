@@ -8,6 +8,8 @@ import { getSocialMembership, isSocialMediaOnlyUser, logSocialClientActivity, br
 import { notifyAndPush } from "@/lib/notify";
 import { LEAD_PRODUCTS } from "@/lib/lead-products";
 import { queueStageMessage } from "@/lib/stage-messages";
+import { checkMove, movesFor } from "@/lib/lead-blueprint";
+import { LOST_REASONS } from "@/lib/lead-blueprint-core";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -34,7 +36,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     },
   });
 
-  return NextResponse.json({ lead });
+  const blueprint = lead ? await movesFor(user, lead) : null;
+  return NextResponse.json({ lead, blueprint });
 }
 
 const patchSchema = z.object({
@@ -61,6 +64,11 @@ const patchSchema = z.object({
   meetingStatus: z.enum(["SCHEDULED", "DUE", "COMPLETED"]).nullable().optional(),
   assignedToId: z.string().nullable().optional(),
   departmentId: z.string().nullable().optional(),
+  lostReason: z.enum(LOST_REASONS.map((r) => r.value) as [string, ...string[]]).nullable().optional(),
+  // A Blueprint move's "During" answers (see src/lib/lead-blueprint.ts):
+  // the note, saved as a lead note, and the checklist items ticked.
+  transitionNote: z.string().trim().max(2000).optional(),
+  checklist: z.array(z.string().max(200)).max(30).optional(),
 });
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -87,6 +95,25 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ error: "Only an admin can change a lead's department" }, { status: 403 });
   }
 
+  // A stage change must follow the lead's Blueprint journey when it's on.
+  let move: Awaited<ReturnType<typeof checkMove>> | null = null;
+  if (data.status && data.status !== before.status) {
+    const pick = <T,>(v: T | undefined, fallback: T) => (v === undefined ? fallback : v);
+    const after = {
+      status: data.status,
+      product: pick(data.product, before.product),
+      email: pick(data.email === "" ? null : data.email, before.email),
+      phone: pick(data.phone, before.phone),
+      company: pick(data.company, before.company),
+      meetingDate: data.meetingDate === undefined ? before.meetingDate : data.meetingDate,
+      assignedToId: pick(data.assignedToId, before.assignedToId),
+      lostReason: pick(data.lostReason, before.lostReason),
+      departmentId: pick(data.departmentId, before.departmentId),
+    };
+    move = await checkMove(user, before, after, { note: data.transitionNote, checked: data.checklist });
+    if (!move.ok) return NextResponse.json({ error: move.error, blueprint: true }, { status: 400 });
+  }
+
   const lead = await db.lead.update({
     where: { id },
     data: {
@@ -98,6 +125,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
       ...(data.product !== undefined && { product: data.product }),
       ...(data.priority !== undefined && { priority: data.priority }),
       ...(data.status !== undefined && { status: data.status }),
+      ...(data.lostReason !== undefined && { lostReason: data.lostReason }),
+      // A reason only belongs to a Lost lead.
+      ...(data.status && data.status !== "LOST" && before.lostReason && { lostReason: null }),
       ...(data.leadArriveDate !== undefined && {
         leadArriveDate: data.leadArriveDate ? new Date(data.leadArriveDate) : null,
       }),
@@ -119,9 +149,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         leadId: id,
         actorId: user.id,
         action: "status_changed",
-        meta: { from: before.status, to: data.status },
+        meta: {
+          from: before.status,
+          to: data.status,
+          ...(move?.ok && move.move && { transition: move.move.name, checklist: move.move.checklist }),
+          ...(data.status === "LOST" && (data.lostReason ?? before.lostReason) && { lostReason: data.lostReason ?? before.lostReason }),
+        },
       },
     });
+    if (data.transitionNote) {
+      await db.leadNote.create({
+        data: { leadId: id, authorId: user.id, body: move?.ok && move.move ? `${move.move.name}: ${data.transitionNote}` : data.transitionNote },
+      });
+    }
     stageMessageAt = (await queueStageMessage(id, data.status, user.id))?.queuedFor ?? null;
   }
 
