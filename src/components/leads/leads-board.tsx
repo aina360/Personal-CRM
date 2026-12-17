@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
 import { stageMessageNotice } from "@/lib/stage-messages-core";
 import { HandoverDialog } from "./handover-dialog";
+import { TransitionDialog, type MoveResult, type TransitionLead } from "./transition-dialog";
+import { stageLabel, type BlueprintKey, type Transition } from "@/lib/lead-blueprint-core";
 import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -104,6 +106,10 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
   const [deleteTarget, setDeleteTarget] = useState<LeadSummary | null>(null);
   /** A lead just dragged into Won, offered for handover to delivery. */
   const [handoverLead, setHandoverLead] = useState<LeadSummary | null>(null);
+  /** A Blueprint move dropped on the board that asks for fields, a note or a checklist first. */
+  const [boardMove, setBoardMove] = useState<{ lead: TransitionLead; summary: LeadSummary; key: BlueprintKey; move: Transition } | null>(
+    null
+  );
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -286,6 +292,33 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
     const current = leads.find((l) => l.id === leadId);
     if (!current || current.status === status) return;
 
+    // When the lead's Blueprint journey is on, only its moves are allowed, and
+    // a move that asks for something opens its dialog instead.
+    const detail = await fetch(`/api/leads/${leadId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    const bp = detail?.blueprint as { key: BlueprintKey; moves: Transition[]; anyStage: boolean } | null | undefined;
+    if (bp) {
+      const move = bp.moves.find((m) => m.to === status);
+      if (move && (move.fields.length || move.noteRequired || move.notePrompt || move.checklist.length)) {
+        setBoardMove({
+          lead: { ...detail.lead, lostReason: detail.lead.lostReason ?? null },
+          summary: current,
+          key: bp.key,
+          move,
+        });
+        return;
+      }
+      if (!move && !bp.anyStage) {
+        const allowed = bp.moves.map((m) => stageLabel(bp.key, m.to));
+        toast.error(
+          "The Blueprint doesn't allow that move",
+          allowed.length ? `From ${stageLabel(bp.key, current.status)} this lead can go to: ${allowed.join(", ")}.` : "There are no moves from this stage for you."
+        );
+        return;
+      }
+    }
+
     setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status } : l)));
 
     const res = await fetch(`/api/leads/${leadId}`, {
@@ -296,12 +329,18 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
 
     if (!res.ok) {
       setLeads((prev) => prev.map((l) => (l.id === leadId ? { ...l, status: current.status } : l)));
+      const err = await res.json().catch(() => null);
+      if (err?.blueprint) toast.error("The Blueprint doesn't allow that move", err.error);
       return;
     }
 
+    afterMove(await res.json().catch(() => null), current, status);
+  }
+
+  /** What follows a stage change on the board, whichever way it was made. */
+  function afterMove(data: MoveResult | null, current: LeadSummary, status: LeadStatus) {
     // Social Media's "Approval" (WON) auto-creates the matching client —
     // jump straight to its folder instead of leaving the lead card behind.
-    const data = await res.json().catch(() => null);
     if (data?.convertedClientId) {
       toast.success("Lead approved", "Converted to a client — opening its folder now.");
       router.push(`/social-media/${data.convertedClientId}`);
@@ -704,6 +743,23 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
           refreshLeads();
         }}
       />
+
+      {boardMove && (
+        <TransitionDialog
+          open
+          lead={boardMove.lead}
+          journeyKey={boardMove.key}
+          move={boardMove.move}
+          assignableUsers={assignableUsers}
+          onClose={() => setBoardMove(null)}
+          onMoved={(result) => {
+            const { summary, move } = boardMove;
+            setBoardMove(null);
+            refreshLeads();
+            afterMove(result, summary, move.to as LeadStatus);
+          }}
+        />
+      )}
 
       {handoverLead && (
         <HandoverDialog

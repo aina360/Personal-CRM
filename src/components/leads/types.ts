@@ -25,6 +25,8 @@ export interface LeadSummary {
   leadArriveDate: string | null;
   meetingDate: string | null;
   meetingStatus: MeetingStatus | null;
+  /** Why a Lost lead was lost (LOST_REASONS in src/lib/lead-blueprint-core.ts). */
+  lostReason?: string | null;
   assignedTo: { id: string; name: string } | null;
   createdBy: { id: string; name: string };
   department: { id: string; name: string } | null;

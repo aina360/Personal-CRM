@@ -7,6 +7,8 @@ import { userOptionLabel } from "@/lib/user-display";
 import { leadProductOptions } from "@/lib/lead-products";
 import { stageMessageNotice } from "@/lib/stage-messages-core";
 import { HandoverDialog } from "./handover-dialog";
+import { TransitionDialog, type MoveResult } from "./transition-dialog";
+import { lostReasonLabel, type BlueprintKey, type Transition } from "@/lib/lead-blueprint-core";
 import { motion } from "framer-motion";
 import {
   Dialog,
@@ -120,12 +122,33 @@ export function LeadDetailDialog({
   const [messageOpen, setMessageOpen] = useState(false);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
+  /** The lead's Blueprint moves when its journey is on; null means any stage can be picked. */
+  const [blueprint, setBlueprint] = useState<{ key: BlueprintKey; moves: Transition[]; anyStage: boolean } | null>(null);
+  const [moving, setMoving] = useState<Transition | null>(null);
 
   async function load() {
     if (!leadId) return;
     const res = await fetch(`/api/leads/${leadId}`);
     const data = await res.json();
-    if (res.ok) setLead(data.lead);
+    if (res.ok) {
+      setLead(data.lead);
+      setBlueprint(data.blueprint ?? null);
+    }
+  }
+
+  /** After a Blueprint move: the same follow-ups as picking the stage. */
+  async function afterMove(result: MoveResult) {
+    setMoving(null);
+    if (result.convertedClientId) {
+      toast.success("Lead approved", "Converted to a client — opening its folder now.");
+      onClose();
+      router.push(`/social-media/${result.convertedClientId}`);
+      return;
+    }
+    if (result.stageMessageAt) toast.info("Stage message queued", stageMessageNotice(result.stageMessageAt));
+    await load();
+    onChanged();
+    if (result.needsHandover) setHandoverOpen(true);
   }
 
   useEffect(() => {
@@ -249,13 +272,19 @@ export function LeadDetailDialog({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:grid-cols-4">
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Status</span>
-                <Dropdown
-                  size="sm"
-                  value={lead.status}
-                  disabled={savingField === "status"}
-                  onChange={(v) => patchLead({ status: v as LeadStatus })}
-                  options={statusOptions}
-                />
+                {blueprint && !blueprint.anyStage ? (
+                  <span className="flex h-8 items-center rounded-md border border-border px-2 text-sm">
+                    {statusOptions.find((s) => s.value === lead.status)?.label ?? lead.status}
+                  </span>
+                ) : (
+                  <Dropdown
+                    size="sm"
+                    value={lead.status}
+                    disabled={savingField === "status"}
+                    onChange={(v) => patchLead({ status: v as LeadStatus })}
+                    options={statusOptions}
+                  />
+                )}
               </div>
               <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Priority</span>
@@ -292,7 +321,25 @@ export function LeadDetailDialog({
               </div>
             </div>
 
+            {blueprint && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-accent/30 p-2">
+                <span className="text-xs text-muted-foreground">Blueprint:</span>
+                {blueprint.moves.length === 0 ? (
+                  <span className="text-xs text-muted-foreground">
+                    {blueprint.anyStage ? "no moves from this stage; as an Admin you can still pick any stage above." : "no moves from this stage for you."}
+                  </span>
+                ) : (
+                  blueprint.moves.map((m) => (
+                    <Button key={m.id} type="button" size="sm" variant={m.to === "LOST" ? "outline" : "default"} onClick={() => setMoving(m)}>
+                      {m.name} →
+                    </Button>
+                  ))
+                )}
+              </div>
+            )}
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm text-muted-foreground">
+              {lead.status === "LOST" && lostReasonLabel(lead.lostReason) && <div>Lost reason: {lostReasonLabel(lead.lostReason)}</div>}
               {lead.email && <div>Email: {lead.email}</div>}
               {lead.phone && <div>Phone: {lead.phone}</div>}
               {lead.source && <div>Source: {lead.source}</div>}
@@ -465,6 +512,17 @@ export function LeadDetailDialog({
     </Dialog>
     {lead && <SendMessageDialog open={messageOpen && !!leadId} lead={lead} onClose={() => setMessageOpen(false)} onSent={load} />}
     {lead && <WhatsAppChatDialog open={whatsAppOpen && !!leadId} lead={lead} onClose={() => setWhatsAppOpen(false)} onSent={load} />}
+    {lead && blueprint && moving && (
+      <TransitionDialog
+        open
+        lead={{ ...lead, assignedToId: lead.assignedTo?.id ?? null, lostReason: lead.lostReason ?? null }}
+        journeyKey={blueprint.key}
+        move={moving}
+        assignableUsers={assignableUsers}
+        onClose={() => setMoving(null)}
+        onMoved={afterMove}
+      />
+    )}
     {lead && (
       <HandoverDialog
         open={handoverOpen && !!leadId}

@@ -104,7 +104,7 @@ const DEFAULT_NAV_ORDER: string[] = [
   "/admin/users", "/admin/departments", "/teams", "/admin/permissions",
   "/admin/attendance", "/admin/leave", "/admin/expenses",
   "/admin/clients",
-  "/admin/email", "/admin/whatsapp", "/admin/stage-messages", "/admin/birthdays",
+  "/admin/email", "/admin/whatsapp", "/admin/stage-messages", "/admin/blueprint", "/admin/birthdays",
   "/admin/logs",
 ];
 const DEFAULT_NAV_RANK = new Map(DEFAULT_NAV_ORDER.map((href, i) => [href, i]));
@@ -159,6 +159,7 @@ const adminNav: NavItem[] = [
   { href: "/admin/email", label: "Email Settings", icon: IconMail, group: "admin" },
   { href: "/admin/whatsapp", label: "WhatsApp Settings", icon: IconSettings, group: "admin" },
   { href: "/admin/stage-messages", label: "Stage Messages", icon: IconMegaphone, group: "admin" },
+  { href: "/admin/blueprint", label: "Blueprint", icon: IconShare, group: "admin" },
 ];
 
 /**

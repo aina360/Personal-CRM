@@ -531,6 +531,10 @@ model Lead {
   leadArriveDate      DateTime?
   meetingDate         DateTime?
   meetingStatus       MeetingStatus?
+  /// Why a Lost lead was lost — one of LOST_REASONS in
+  /// src/lib/lead-blueprint-core.ts (price, timing, competitor, no
+  /// response, not a fit). Asked for by the Blueprint's moves to Lost.
+  lostReason          String?        @db.VarChar(40)
   assignedToId        String?
   assignedTo          User?          @relation("LeadAssignedTo", fields: [assignedToId], references: [id])
   departmentId        String?
@@ -2788,6 +2792,20 @@ model LeadStageMessage {
   emailBody        String     @db.Text
   updatedById      String?
   updatedAt        DateTime   @updatedAt
+}
+
+/// A Lead Blueprint journey, like Zoho CRM's: the moves a lead may make
+/// between stages, and for each who may make it and what must be filled in
+/// (see src/lib/lead-blueprint-core.ts). One per product, keyed by the
+/// product name, plus "default" for leads without one. No row means the
+/// suggested journey, switched off. While a journey is on, only Admins can
+/// move its leads outside it.
+model LeadBlueprint {
+  key         String   @id @db.VarChar(64)
+  enabled     Boolean  @default(false)
+  transitions Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
 }
 
 /// What was created when a Won lead was handed over to delivery (blueprint
