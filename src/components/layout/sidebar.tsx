@@ -114,6 +114,7 @@ const adminNav: NavItem[] = [
   { href: "/forms", label: "Forms", icon: IconLayoutGrid, group: "admin" },
   { href: "/admin/email", label: "Email Settings", icon: IconMail, group: "admin" },
   { href: "/admin/whatsapp", label: "WhatsApp Settings", icon: IconMessage, group: "admin" },
+  { href: "/admin/stage-messages", label: "Stage Messages", icon: IconSend, group: "admin" },
 ];
 
 /**

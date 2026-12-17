@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
 import { leadProductOptions } from "@/lib/lead-products";
+import { stageMessageNotice } from "@/lib/stage-messages-core";
 import { motion } from "framer-motion";
 import {
   Dialog,
@@ -60,17 +61,18 @@ function activityLabel(a: { action: string; meta: Record<string, unknown> | null
         ? `${a.actor.name} emailed ${a.meta?.code} ${a.meta?.title}`
         : `${a.actor.name} opened ${a.meta?.code} ${a.meta?.title} in WhatsApp`;
     case "whatsapp_sent":
+      if (a.meta?.automation && a.meta?.stage) return `${a.meta.stage} WhatsApp sent automatically (${a.meta?.template})`;
       if (a.meta?.automation) return `Welcome WhatsApp sent automatically (${a.meta?.template})`;
       if (a.meta?.kind === "template") return `${a.actor.name} sent WhatsApp template ${a.meta?.template}`;
       return a.meta?.code
         ? `${a.actor.name} sent ${a.meta?.code} ${a.meta?.title} on WhatsApp`
         : `${a.actor.name} sent a WhatsApp message`;
     case "whatsapp_failed":
-      return `Welcome WhatsApp (${a.meta?.template}) didn't send: ${a.meta?.error}`;
+      return `${a.meta?.stage ?? "Welcome"} WhatsApp (${a.meta?.template}) didn't send: ${a.meta?.error}`;
     case "email_sent":
-      return `Welcome email sent automatically: ${a.meta?.subject}`;
+      return `${a.meta?.stage ?? "Welcome"} email sent automatically: ${a.meta?.subject}`;
     case "email_failed":
-      return `Welcome email didn't send: ${a.meta?.error}`;
+      return `${a.meta?.stage ?? "Welcome"} email didn't send: ${a.meta?.error}`;
     default:
       return `${a.actor.name}: ${a.action}`;
   }
@@ -144,6 +146,7 @@ export function LeadDetailDialog({
           router.push(`/social-media/${data.convertedClientId}`);
           return;
         }
+        if (data?.stageMessageAt) toast.info("Stage message queued", stageMessageNotice(data.stageMessageAt));
         await load();
         onChanged();
       }

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
+import { stageMessageNotice } from "@/lib/stage-messages-core";
 import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -301,6 +302,8 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
     if (data?.convertedClientId) {
       toast.success("Lead approved", "Converted to a client — opening its folder now.");
       router.push(`/social-media/${data.convertedClientId}`);
+    } else if (data?.stageMessageAt) {
+      toast.info("Stage message queued", stageMessageNotice(data.stageMessageAt));
     }
   }
 
