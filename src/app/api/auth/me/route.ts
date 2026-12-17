@@ -4,7 +4,6 @@ import { isAdmin } from "@/lib/permissions";
 import { getSocialMembership, hasSocialMediaAccess, isSocialMediaLead, isSocialMediaOnlyUser } from "@/lib/social-media";
 import { getCrmMembership, hasCrmAccess, isCrmLead } from "@/lib/crm-team";
 import { hasAnyFormAccess } from "@/lib/forms";
-import { hasCommandCentreAccess } from "@/lib/mfd/actor";
 import { getUserModulePermissions, getVisibleToggleableModules } from "@/lib/module-permissions-store";
 import { GRANTED_LANDING_PAGE_MODULES, TOGGLEABLE_MODULES } from "@/lib/modules";
 import { getWebsiteAccess } from "@/lib/websites-access";
@@ -20,13 +19,12 @@ export async function GET() {
   // Settings only ever offers a page this person can actually reach. See
   // GRANTED_LANDING_PAGE_MODULES (modules.ts) for why these six aren't part
   // of getVisibleToggleableModules's own default-on-unless-hidden list.
-  const [membership, modulePermissions, crmMembership, canViewForms, hasCommandCentre, visibleToggleable, websiteAccess] =
+  const [membership, modulePermissions, crmMembership, canViewForms, visibleToggleable, websiteAccess] =
     await Promise.all([
       getSocialMembership(user.id),
       getUserModulePermissions(user.id),
       getCrmMembership(user.id),
       isAdmin(user) ? Promise.resolve(false) : hasAnyFormAccess(user),
-      hasCommandCentreAccess(user.id, user.role).catch(() => false),
       getVisibleToggleableModules(user),
       getWebsiteAccess(user),
     ]);
@@ -47,8 +45,6 @@ export async function GET() {
         return crmAccess && isCrmLead(user, crmMembership);
       case "/social-media/team":
         return restrictToSocialMedia && isSocialMediaLead(user, membership);
-      case "/consulting":
-        return hasCommandCentre;
       case "/monthly-report":
         return isAdmin(user) || restrictToSocialMedia || managedModuleSet.has("MONTHLY_REPORT");
       case "/websites":

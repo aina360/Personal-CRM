@@ -27,8 +27,8 @@ export const MODULE_KEYS = TOGGLEABLE_MODULES.map((m) => m.key);
  * TOGGLEABLE_MODULES entry it can (minus "clients" — see
  * getVisibleToggleableModules in module-permissions-store.ts for why) plus
  * these: modules with no always-on nav slot of their own, only ever reached
- * through CRM/Social Media team membership, a Permission Manager grant, or a
- * Command Centre role. Kept here, next to TOGGLEABLE_MODULES, so wiring a new
+ * through CRM/Social Media team membership or a Permission Manager grant.
+ * Kept here, next to TOGGLEABLE_MODULES, so wiring a new
  * module's nav entry (see AGENTS.md) and its landing-page option stay one
  * place to edit instead of two.
  */
@@ -38,7 +38,6 @@ export const GRANTED_LANDING_PAGE_MODULES: { href: string; label: string }[] = [
   { href: "/forms", label: "Forms" },
   { href: "/crm/team", label: "CRM Team" },
   { href: "/social-media/team", label: "Social Media Team" },
-  { href: "/consulting", label: "MFD Command Centre" },
   { href: "/monthly-report", label: "Client Monthly Report" },
   { href: "/websites", label: "Websites" },
 ];

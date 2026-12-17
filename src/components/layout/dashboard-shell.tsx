@@ -23,7 +23,6 @@ export function DashboardShell({
   hasCrmAccess,
   isCrmLead,
   canViewForms,
-  hasCommandCentre,
   hasWebsites,
   managedModules,
   userId,
@@ -38,7 +37,6 @@ export function DashboardShell({
   hasCrmAccess: boolean;
   isCrmLead: boolean;
   canViewForms: boolean;
-  hasCommandCentre: boolean;
   hasWebsites: boolean;
   managedModules: ManagedModule[];
   userId: string;
@@ -97,7 +95,6 @@ export function DashboardShell({
         hasCrmAccess={hasCrmAccess}
         isCrmLead={isCrmLead}
         canViewForms={canViewForms}
-        hasCommandCentre={hasCommandCentre}
         hasWebsites={hasWebsites}
         managedModules={managedModules}
         collapsed={collapsed}
@@ -130,7 +127,6 @@ export function DashboardShell({
           hasCrmAccess={hasCrmAccess}
           isCrmLead={isCrmLead}
           canViewForms={canViewForms}
-          hasCommandCentre={hasCommandCentre}
           hasWebsites={hasWebsites}
           managedModules={managedModules}
           collapsed={false}

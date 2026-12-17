@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
  * can't — error.js never wraps the layout.js in its own segment, so a crash
  * inside `(dashboard)/layout.tsx` (its permission/membership lookups) bubbles
  * up past that boundary to this one — plus any route with no boundary of its
- * own (/login, /invite/[token], /respond/[token]). `retry()` first, a plain
+ * own (/login, /invite/[token]). `retry()` first, a plain
  * link to "/" as the fallback if the crash just fires again; that link still
  * works even for a signed-out user, since it redirects to /login server-side.
  */

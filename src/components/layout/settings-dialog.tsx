@@ -238,7 +238,7 @@ function WorkspaceLinkGrid({ links, onNavigate }: { links: WorkspaceLink[]; onNa
 
 /** Buckets the flat Settings-category list into a few readable sections instead of one long uniform stack of 14 toggle rows. A category not covered by any bucket below still shows up, under "Other", instead of silently vanishing. */
 const NOTIF_PREF_GROUPS: { title: string; categories: string[] }[] = [
-  { title: "Work", categories: ["leads", "tasks", "projects", "meetings", "quotations", "forms", "consulting"] },
+  { title: "Work", categories: ["leads", "tasks", "projects", "meetings", "quotations", "forms"] },
   { title: "Attendance & Leaves", categories: ["attendance", "leaves"] },
   { title: "Money", categories: ["expenses", "billing"] },
   { title: "People & Security", categories: ["social", "calls", "birthdays", "passwords"] },

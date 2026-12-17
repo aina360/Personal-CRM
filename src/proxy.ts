@@ -3,8 +3,7 @@ import { jwtVerify } from "jose";
 
 const SESSION_COOKIE = "aina_session";
 
-// /respond: MFD Command Centre respondent links (signed, expiring, one assessment each).
-const PUBLIC_PATHS = ["/login", "/invite", "/f", "/respond"];
+const PUBLIC_PATHS = ["/login", "/invite", "/f"];
 
 function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
