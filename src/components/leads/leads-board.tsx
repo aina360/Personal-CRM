@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
 import { stageMessageNotice } from "@/lib/stage-messages-core";
+import { HandoverDialog } from "./handover-dialog";
 import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
 import { AnimatePresence, motion } from "framer-motion";
 import { Card } from "@/components/ui/card";
@@ -101,6 +102,8 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
   const [selectedLead, setSelectedLead] = useState<LeadSummary | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<LeadSummary | null>(null);
+  /** A lead just dragged into Won, offered for handover to delivery. */
+  const [handoverLead, setHandoverLead] = useState<LeadSummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [forbidden, setForbidden] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -302,8 +305,9 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
     if (data?.convertedClientId) {
       toast.success("Lead approved", "Converted to a client — opening its folder now.");
       router.push(`/social-media/${data.convertedClientId}`);
-    } else if (data?.stageMessageAt) {
-      toast.info("Stage message queued", stageMessageNotice(data.stageMessageAt));
+    } else {
+      if (data?.stageMessageAt) toast.info("Stage message queued", stageMessageNotice(data.stageMessageAt));
+      if (data?.needsHandover) setHandoverLead({ ...current, status });
     }
   }
 
@@ -700,6 +704,19 @@ export function LeadsBoard({ scope }: { scope?: "social-media" | "crm" | `team:$
           refreshLeads();
         }}
       />
+
+      {handoverLead && (
+        <HandoverDialog
+          open
+          lead={handoverLead}
+          assignableUsers={assignableUsers}
+          onClose={() => setHandoverLead(null)}
+          onDone={() => {
+            setHandoverLead(null);
+            refreshLeads();
+          }}
+        />
+      )}
 
       <ConfirmDialog
         open={confirmOpen}

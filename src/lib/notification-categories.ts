@@ -28,6 +28,7 @@ export const TYPE_TO_CATEGORY: Record<string, NotificationCategory> = {
   lead_assigned: "leads",
   lead_reminder: "leads",
   whatsapp_reply: "leads",
+  lead_handed_over: "leads",
   task_assigned: "tasks",
   task_comment: "tasks",
   task_attachment_added: "tasks",

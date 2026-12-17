@@ -557,6 +557,7 @@ model Lead {
   notes      LeadNote[]
   activities LeadActivity[]
   stageMessageJobs LeadStageMessageJob[]
+  handover   LeadHandover?
   reminders  LeadReminder[]
   quotations Quotation[]
   calls      Call[]
@@ -2787,6 +2788,25 @@ model LeadStageMessage {
   emailBody        String     @db.Text
   updatedById      String?
   updatedAt        DateTime   @updatedAt
+}
+
+/// What was created when a Won lead was handed over to delivery (blueprint
+/// step 3): the client record, the project with the product's milestones,
+/// and the handover task. One per lead, so a lead is never handed over
+/// twice. The ids are soft pointers, like Lead.convertedToClientId: the
+/// records can be deleted or moved to Trash on their own.
+model LeadHandover {
+  leadId         String   @id
+  lead           Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  clientId       String?
+  projectId      String?
+  /// The ProjectTask (its Tasks-module copy links back to it).
+  projectTaskId  String?
+  /// Set when a Social Media Marketing lead also got the Social Media team's client folder.
+  socialClientId String?
+  deliveryLeadId String?
+  createdById    String
+  createdAt      DateTime @default(now())
 }
 
 enum LeadStageMessageState {

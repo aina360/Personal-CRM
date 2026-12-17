@@ -24,6 +24,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       assignedTo: { select: { id: true, name: true, email: true } },
       createdBy: { select: { id: true, name: true } },
       department: { select: { id: true, name: true } },
+      handover: { select: { clientId: true, projectId: true, projectTaskId: true, socialClientId: true, createdAt: true } },
       notes: { include: { author: { select: { name: true } } }, orderBy: { createdAt: "desc" } },
       reminders: { orderBy: { dueAt: "asc" } },
       activities: {
@@ -181,10 +182,19 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     broadcastLeadChange("lead_updated", { ...lead, assignedToId: before.assignedToId, departmentId: before.departmentId });
   }
 
+  // Just won and not yet handed over to delivery: the screen offers the
+  // Hand over dialog (client, project, handover task — see lead-handover.ts).
+  const needsHandover =
+    data.status === "WON" &&
+    before.status !== "WON" &&
+    !convertedClientId &&
+    !(await db.leadHandover.findUnique({ where: { leadId: id }, select: { leadId: true } }));
+
   return NextResponse.json({
     lead: convertedClientId ? { ...lead, convertedToClientId: convertedClientId } : lead,
     convertedClientId,
     stageMessageAt,
+    needsHandover,
   });
 }
 
