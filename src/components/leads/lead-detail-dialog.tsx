@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
 import { leadProductOptions } from "@/lib/lead-products";
 import { stageMessageNotice } from "@/lib/stage-messages-core";
+import { HandoverDialog } from "./handover-dialog";
 import { motion } from "framer-motion";
 import {
   Dialog,
@@ -54,6 +56,10 @@ function activityLabel(a: { action: string; meta: Record<string, unknown> | null
       return `${a.actor.name} added a note`;
     case "reminder_added":
       return `${a.actor.name} added a reminder`;
+    case "handed_over": {
+      const made = [a.meta?.clientId && "client", a.meta?.socialClientId && "Social Media folder", a.meta?.projectId && "project and handover task"].filter(Boolean);
+      return `${a.actor.name} handed this lead over to delivery${made.length ? ` (${made.join(", ")})` : ""}`;
+    }
     case "restored":
       return `${a.actor.name} restored this lead from Trash`;
     case "message_sent":
@@ -113,6 +119,7 @@ export function LeadDetailDialog({
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
   const [whatsAppOpen, setWhatsAppOpen] = useState(false);
+  const [handoverOpen, setHandoverOpen] = useState(false);
 
   async function load() {
     if (!leadId) return;
@@ -149,6 +156,8 @@ export function LeadDetailDialog({
         if (data?.stageMessageAt) toast.info("Stage message queued", stageMessageNotice(data.stageMessageAt));
         await load();
         onChanged();
+        // Just won: offer the handover to delivery straight away.
+        if (data?.needsHandover) setHandoverOpen(true);
       }
     } finally {
       setSavingField(null);
@@ -297,7 +306,33 @@ export function LeadDetailDialog({
               <Button type="button" size="sm" variant="outline" onClick={() => setWhatsAppOpen(true)}>
                 WhatsApp chat
               </Button>
+              {lead.status === "WON" && !lead.handover && (
+                <Button type="button" size="sm" onClick={() => setHandoverOpen(true)}>
+                  Hand over
+                </Button>
+              )}
             </div>
+            {lead.handover && (
+              <p className="text-sm text-muted-foreground">
+                Handed over on {new Date(lead.handover.createdAt).toLocaleDateString()}
+                {lead.handover.projectId && (
+                  <>
+                    {" · "}
+                    <Link href={`/projects/${lead.handover.projectId}`} className="text-teal-text underline">
+                      Open the project
+                    </Link>
+                  </>
+                )}
+                {lead.handover.clientId && (
+                  <>
+                    {" · "}
+                    <Link href="/admin/clients" className="text-teal-text underline">
+                      Clients
+                    </Link>
+                  </>
+                )}
+              </p>
+            )}
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-border pt-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
@@ -430,6 +465,19 @@ export function LeadDetailDialog({
     </Dialog>
     {lead && <SendMessageDialog open={messageOpen && !!leadId} lead={lead} onClose={() => setMessageOpen(false)} onSent={load} />}
     {lead && <WhatsAppChatDialog open={whatsAppOpen && !!leadId} lead={lead} onClose={() => setWhatsAppOpen(false)} onSent={load} />}
+    {lead && (
+      <HandoverDialog
+        open={handoverOpen && !!leadId}
+        lead={lead}
+        assignableUsers={assignableUsers}
+        onClose={() => setHandoverOpen(false)}
+        onDone={() => {
+          setHandoverOpen(false);
+          onChanged();
+          onClose();
+        }}
+      />
+    )}
     <ConfirmDialog
       open={deleteConfirmOpen}
       onOpenChange={setDeleteConfirmOpen}

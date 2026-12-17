@@ -57,6 +57,8 @@ export interface LeadActivityItem {
 
 export interface LeadDetail extends LeadSummary {
   assignedTo: { id: string; name: string; email: string | null } | null;
+  /** Set once the Won lead was handed over to delivery (see HandoverDialog). */
+  handover: { clientId: string | null; projectId: string | null; projectTaskId: string | null; socialClientId: string | null; createdAt: string } | null;
   notes: LeadNoteItem[];
   reminders: LeadReminderItem[];
   activities: LeadActivityItem[];
