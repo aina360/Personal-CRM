@@ -7,6 +7,7 @@ import { broadcastLeadChange, canDeleteLead, getLeadForUser } from "@/lib/leads"
 import { getSocialMembership, isSocialMediaOnlyUser, logSocialClientActivity, broadcastSocialChange } from "@/lib/social-media";
 import { notifyAndPush } from "@/lib/notify";
 import { LEAD_PRODUCTS } from "@/lib/lead-products";
+import { queueStageMessage } from "@/lib/stage-messages";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -108,6 +109,9 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     },
   });
 
+  // The new stage's automatic WhatsApp/email (Admin → Stage messages), sent a
+  // couple of minutes later if the lead is still in that stage.
+  let stageMessageAt: Date | null = null;
   if (data.status && data.status !== before.status) {
     await db.leadActivity.create({
       data: {
@@ -117,6 +121,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         meta: { from: before.status, to: data.status },
       },
     });
+    stageMessageAt = (await queueStageMessage(id, data.status, user.id))?.queuedFor ?? null;
   }
 
   if (data.assignedToId !== undefined && data.assignedToId !== before.assignedToId) {
@@ -176,7 +181,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     broadcastLeadChange("lead_updated", { ...lead, assignedToId: before.assignedToId, departmentId: before.departmentId });
   }
 
-  return NextResponse.json({ lead: convertedClientId ? { ...lead, convertedToClientId: convertedClientId } : lead, convertedClientId });
+  return NextResponse.json({
+    lead: convertedClientId ? { ...lead, convertedToClientId: convertedClientId } : lead,
+    convertedClientId,
+    stageMessageAt,
+  });
 }
 
 /** Soft delete — moves the lead to Trash rather than removing it. It's permanently purged after 30 days, or sooner via the Trash page's "Delete permanently". */

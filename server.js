@@ -163,6 +163,17 @@ app.prepare().then(() => {
     }).catch((err) => console.error("attendance reminder sweep failed:", err));
   }, REMINDER_SWEEP_INTERVAL_MS);
 
+  // Sends the lead stage-change messages that have come due (queued two
+  // minutes after a lead changes stage, held overnight until 10 AM IST).
+  // Each message is claimed before it is sent, so overlapping calls are safe.
+  const STAGE_MESSAGE_SWEEP_INTERVAL_MS = 60 * 1000;
+  setInterval(() => {
+    fetch(`http://127.0.0.1:${port}/api/leads/send-stage-messages`, {
+      method: "POST",
+      headers: { "x-cron-secret": process.env.CRON_SECRET },
+    }).catch((err) => console.error("stage message sweep failed:", err));
+  }, STAGE_MESSAGE_SWEEP_INTERVAL_MS);
+
   // Daily sweeps for reminders that only ever change once a day at most
   // (an invoice going overdue, a password going stale, a birthday coming
   // up) — unlike the attendance sweep above, there's no tight window to

@@ -556,6 +556,7 @@ model Lead {
 
   notes      LeadNote[]
   activities LeadActivity[]
+  stageMessageJobs LeadStageMessageJob[]
   reminders  LeadReminder[]
   quotations Quotation[]
   calls      Call[]
@@ -2768,6 +2769,53 @@ model LeadWelcomeEmail {
   body        String   @db.Text
   updatedById String?
   updatedAt   DateTime @updatedAt
+}
+
+/// Automation: what a lead is sent when it moves into a stage (blueprint
+/// step 2). One row per stage; no row, or a row with no template and the
+/// email off, means nothing is sent. `whatsappVars` lists what fills each
+/// {{1}}, {{2}}… in order: { field } for a lead field from STAGE_VAR_FIELDS
+/// or { text } for fixed text (see src/lib/stage-messages-core.ts). The
+/// email's subject and body hold {placeholders} from the same list.
+model LeadStageMessage {
+  status           LeadStatus @id
+  whatsappTemplate String?    @db.VarChar(512)
+  whatsappLang     String?    @db.VarChar(16)
+  whatsappVars     Json?
+  emailEnabled     Boolean    @default(false)
+  emailSubject     String     @default("") @db.VarChar(255)
+  emailBody        String     @db.Text
+  updatedById      String?
+  updatedAt        DateTime   @updatedAt
+}
+
+enum LeadStageMessageState {
+  PENDING
+  SENT
+  /// The lead left the stage before the message was due.
+  CANCELLED
+}
+
+/// A lead's stage message waiting to go out. Queued when the lead moves into
+/// the stage and sent by the minute sweep (server.js →
+/// /api/leads/send-stage-messages) once due — two minutes later, so a
+/// mistaken move can be undone, and only between 10 am and 7 pm IST. One row
+/// per lead and stage, so a lead never gets the same stage's message twice;
+/// a cancelled one is queued again if the lead comes back to the stage.
+model LeadStageMessageJob {
+  id          String                @id @default(cuid())
+  leadId      String
+  lead        Lead                  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  status      LeadStatus
+  state       LeadStageMessageState @default(PENDING)
+  dueAt       DateTime
+  /// Who moved the lead; their name goes in the activity log.
+  queuedById  String
+  processedAt DateTime?
+  createdAt   DateTime              @default(now())
+
+  @@unique([leadId, status])
+  @@index([state, dueAt])
 }
 
 /// A customer's WhatsApp message, as Vartify's message.received webhook
