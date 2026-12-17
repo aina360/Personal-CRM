@@ -149,6 +149,12 @@ SMTP_PORT="587"
 SMTP_USER=""
 SMTP_PASSWORD=""
 SMTP_FROM="Aina CRM <no-reply@yourdomain.com>"
+
+# --- WhatsApp through Vartify (optional) ---
+# The token itself is pasted in the app under Admin → WhatsApp Settings, which
+# only accepts a token from Aina Tech's own Vartify account. Set this to pin it
+# to one exact Vartify login; left blank, any @ainatech.in Vartify user is accepted.
+VARTIFY_ACCOUNT_EMAIL=""
 ```
 
 Generate a strong `JWT_SECRET`:

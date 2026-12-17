@@ -23,6 +23,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Tooltip } from "@/components/ui/tooltip";
 import { IconTrash } from "@/components/icons";
 import { SendMessageDialog } from "@/components/leads/send-message-dialog";
+import { WhatsAppChatDialog } from "@/components/leads/whatsapp-chat-dialog";
 import { useToast } from "@/components/providers/toast-provider";
 import {
   MEETING_STATUS_OPTIONS,
@@ -57,6 +58,14 @@ function activityLabel(a: { action: string; meta: Record<string, unknown> | null
       return a.meta?.channel === "email"
         ? `${a.actor.name} emailed ${a.meta?.code} ${a.meta?.title}`
         : `${a.actor.name} opened ${a.meta?.code} ${a.meta?.title} in WhatsApp`;
+    case "whatsapp_sent":
+      if (a.meta?.automation) return `Welcome WhatsApp sent automatically (${a.meta?.template})`;
+      if (a.meta?.kind === "template") return `${a.actor.name} sent WhatsApp template ${a.meta?.template}`;
+      return a.meta?.code
+        ? `${a.actor.name} sent ${a.meta?.code} ${a.meta?.title} on WhatsApp`
+        : `${a.actor.name} sent a WhatsApp message`;
+    case "whatsapp_failed":
+      return `Welcome WhatsApp (${a.meta?.template}) didn't send: ${a.meta?.error}`;
     default:
       return `${a.actor.name}: ${a.action}`;
   }
@@ -93,6 +102,7 @@ export function LeadDetailDialog({
   const [savingField, setSavingField] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
+  const [whatsAppOpen, setWhatsAppOpen] = useState(false);
 
   async function load() {
     if (!leadId) return;
@@ -258,9 +268,14 @@ export function LeadDetailDialog({
               <div>Created by {lead.createdBy.name}</div>
             </div>
 
-            <Button type="button" size="sm" variant="outline" className="self-start" onClick={() => setMessageOpen(true)}>
-              Send message
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setMessageOpen(true)}>
+                Send message
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setWhatsAppOpen(true)}>
+                WhatsApp chat
+              </Button>
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-border pt-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5">
@@ -392,6 +407,7 @@ export function LeadDetailDialog({
       </DialogContent>
     </Dialog>
     {lead && <SendMessageDialog open={messageOpen && !!leadId} lead={lead} onClose={() => setMessageOpen(false)} onSent={load} />}
+    {lead && <WhatsAppChatDialog open={whatsAppOpen && !!leadId} lead={lead} onClose={() => setWhatsAppOpen(false)} onSent={load} />}
     <ConfirmDialog
       open={deleteConfirmOpen}
       onOpenChange={setDeleteConfirmOpen}

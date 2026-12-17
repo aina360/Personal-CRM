@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -6,6 +6,7 @@ import { canViewForm } from "@/lib/forms";
 import { isAdmin } from "@/lib/permissions";
 import { isModuleBlocked } from "@/lib/module-permissions-store";
 import { broadcastLeadChange } from "@/lib/leads";
+import { sendWelcomeWhatsApp } from "@/lib/whatsapp-leads";
 
 const bodySchema = z.object({
   name: z.string().trim().min(1).max(200),
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   await db.formSubmission.update({ where: { id: submissionId }, data: { convertedLeadId: lead.id } });
 
   broadcastLeadChange("lead_created", lead);
+  after(() => sendWelcomeWhatsApp(lead.id));
 
   return NextResponse.json({ lead }, { status: 201 });
 }

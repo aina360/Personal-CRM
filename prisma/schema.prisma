@@ -553,6 +553,7 @@ model Lead {
   reminders  LeadReminder[]
   quotations Quotation[]
   calls      Call[]
+  whatsAppInbound WhatsAppInbound[]
 
   @@index([status])
   @@index([departmentId])
@@ -4442,4 +4443,44 @@ model ClientMessageTemplate {
   body        String   @db.Text
   updatedById String
   updatedAt   DateTime @updatedAt
+}
+
+/// The company's one WhatsApp connection, through Vartify (vartify.in). Holds
+/// a single API token from Aina Tech's own Vartify workspace, never one per
+/// person: the CRM sends and reads as that one business number. Env vars
+/// (VARTIFY_API_TOKEN, VARTIFY_WEBHOOK_SECRET) are the fallback when these
+/// are blank. Secrets are stored encrypted (see src/lib/crypto.ts).
+model WhatsAppSettings {
+  id            String   @id @default("default")
+  apiToken      String?  @db.Text
+  webhookSecret String?  @db.Text
+  /// The Vartify user the token belongs to, read from GET /me when it was saved.
+  accountEmail  String?  @db.VarChar(255)
+  accountName   String?  @db.VarChar(200)
+  /// Automation: an approved template sent to every new lead with a phone
+  /// number. Null means off.
+  welcomeTemplate     String? @db.VarChar(512)
+  welcomeTemplateLang String? @db.VarChar(16)
+  /// Which lead field fills each {{1}}, {{2}}… of the welcome template, in
+  /// order — keys from WELCOME_VAR_FIELDS in src/lib/vartify-core.ts.
+  welcomeTemplateVars Json?
+  updatedById   String?
+  updatedAt     DateTime @updatedAt
+}
+
+/// A customer's WhatsApp message, as Vartify's message.received webhook
+/// reported it. Vartify keeps the full chat; this row is how a delivery is
+/// de-duplicated (Vartify retries) and tied to the lead it came from.
+model WhatsAppInbound {
+  id               String   @id @default(cuid())
+  vartifyMessageId Int      @unique
+  conversationId   Int
+  phone            String?  @db.VarChar(20)
+  body             String?  @db.Text
+  leadId           String?
+  lead             Lead?    @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+
+  @@index([leadId, createdAt])
+  @@index([conversationId])
 }
