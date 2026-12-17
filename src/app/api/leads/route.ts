@@ -6,6 +6,8 @@ import { canManageRecord, isAdmin } from "@/lib/permissions";
 import { broadcastLeadChange, canDeleteLead, leadListWhere } from "@/lib/leads";
 import { notifyAndPush } from "@/lib/notify";
 import { sendWelcomeWhatsApp } from "@/lib/whatsapp-leads";
+import { sendWelcomeEmail } from "@/lib/lead-welcome-email";
+import { LEAD_PRODUCTS } from "@/lib/lead-products";
 import { resolveTeamScope } from "@/lib/team-scope";
 import { moduleAccessScope, isModuleBlocked } from "@/lib/module-permissions-store";
 import { parsePageParams } from "@/lib/pagination";
@@ -85,7 +87,8 @@ const bodySchema = z.object({
   email: z.string().email().optional().or(z.literal("")).nullable(),
   phone: z.string().optional().nullable(),
   source: z.string().optional().nullable(),
-  product: z.string().optional().nullable(),
+  // One of the fixed product list (src/lib/lead-products.ts).
+  product: z.enum(LEAD_PRODUCTS).optional().nullable(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
   leadArriveDate: z.string().optional().nullable(),
   meetingDate: z.string().optional().nullable(),
@@ -139,8 +142,9 @@ export async function POST(req: NextRequest) {
   }
 
   broadcastLeadChange("lead_created", lead);
-  // WhatsApp welcome automation (WhatsApp Settings) — after the response, so a slow Vartify never holds up saving the lead.
-  after(() => sendWelcomeWhatsApp(lead.id));
+  // Welcome automations (WhatsApp Settings and Email Settings) — after the
+  // response, so a slow Vartify or mail server never holds up saving the lead.
+  after(() => Promise.all([sendWelcomeWhatsApp(lead.id), sendWelcomeEmail(lead.id)]));
 
   return NextResponse.json({ lead }, { status: 201 });
 }

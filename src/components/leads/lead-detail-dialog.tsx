@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { userOptionLabel } from "@/lib/user-display";
+import { leadProductOptions } from "@/lib/lead-products";
 import { motion } from "framer-motion";
 import {
   Dialog,
@@ -66,10 +67,17 @@ function activityLabel(a: { action: string; meta: Record<string, unknown> | null
         : `${a.actor.name} sent a WhatsApp message`;
     case "whatsapp_failed":
       return `Welcome WhatsApp (${a.meta?.template}) didn't send: ${a.meta?.error}`;
+    case "email_sent":
+      return `Welcome email sent automatically: ${a.meta?.subject}`;
+    case "email_failed":
+      return `Welcome email didn't send: ${a.meta?.error}`;
     default:
       return `${a.actor.name}: ${a.action}`;
   }
 }
+
+/** The product picker's "Not set" choice (a Dropdown value is always a string). */
+const NO_PRODUCT = "__none__";
 
 function SkeletonBar({ className }: { className?: string }) {
   return <div className={`animate-pulse rounded-md bg-accent/60 ${className ?? ""}`} />;
@@ -247,7 +255,19 @@ export function LeadDetailDialog({
                   options={PRIORITY_OPTIONS.map((p) => ({ value: p.value, label: p.label }))}
                 />
               </div>
-              <div className="sm:col-span-2 flex flex-col gap-1.5">
+              <div className="flex flex-col gap-1.5">
+                <span className="text-xs text-muted-foreground">Product</span>
+                <Dropdown
+                  size="sm"
+                  value={lead.product ?? NO_PRODUCT}
+                  disabled={savingField === "product"}
+                  onChange={(v) => {
+                    if (v !== (lead.product ?? NO_PRODUCT)) patchLead({ product: v === NO_PRODUCT ? null : v });
+                  }}
+                  options={[{ value: NO_PRODUCT, label: "Not set" }, ...leadProductOptions(lead.product)]}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
                 <span className="text-xs text-muted-foreground">Assigned to</span>
                 <Dropdown
                   size="sm"
@@ -264,7 +284,6 @@ export function LeadDetailDialog({
               {lead.email && <div>Email: {lead.email}</div>}
               {lead.phone && <div>Phone: {lead.phone}</div>}
               {lead.source && <div>Source: {lead.source}</div>}
-              {lead.product && <div>Product: {lead.product}</div>}
               <div>Created by {lead.createdBy.name}</div>
             </div>
 

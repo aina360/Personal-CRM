@@ -26,6 +26,8 @@ interface Settings {
   webhookUrl: string | null;
   welcomeTemplate: string | null;
   welcomeTemplateVars: string[];
+  welcomeByProduct: Record<string, { template: string; language: string | null; vars: string[] }>;
+  products: string[];
   varFields: { key: string; label: string }[];
   templates: Template[];
   templatesError: string | null;
@@ -42,15 +44,11 @@ export default function WhatsAppSettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [apiToken, setApiToken] = useState("");
   const [webhookSecret, setWebhookSecret] = useState("");
-  const [welcome, setWelcome] = useState(OFF);
-  const [welcomeVars, setWelcomeVars] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 
   function apply(next: Settings) {
     setS(next);
-    setWelcome(next.welcomeTemplate ?? OFF);
-    setWelcomeVars(next.welcomeTemplateVars);
   }
 
   useEffect(() => {
@@ -81,14 +79,6 @@ export default function WhatsAppSettingsPage() {
     } finally {
       setSaving(false);
     }
-  }
-
-  const welcomeTemplate = s?.templates.find((t) => t.name === welcome);
-
-  function pickWelcome(name: string) {
-    setWelcome(name);
-    const t = s?.templates.find((x) => x.name === name);
-    setWelcomeVars(Array.from({ length: t?.variableCount ?? 0 }, (_, i) => (i === 0 ? "name" : "")));
   }
 
   async function copyWebhookUrl() {
@@ -205,51 +195,49 @@ export default function WhatsAppSettingsPage() {
             <div>
               <h2 className="text-sm font-semibold">3. Automation: welcome every new lead</h2>
               <p className="text-sm text-muted-foreground">
-                When a lead with a phone number is added — by hand or from a form — the CRM sends this approved template from Aina
-                Tech&apos;s number. A lead missing a field the template needs is skipped. Each send is noted in the lead&apos;s activity.
+                When a lead with a phone number is added — by hand or from a form — the CRM sends an approved template from Aina
+                Tech&apos;s number: its product&apos;s own if one is set below, otherwise the default. A lead missing a field the
+                template needs is skipped. Each send is noted in the lead&apos;s activity.
               </p>
             </div>
             {s.templatesError ? (
               <p className="text-sm text-destructive">{s.templatesError}</p>
             ) : (
               <>
-                <Dropdown
-                  value={welcome}
-                  onChange={pickWelcome}
-                  options={[{ value: OFF, label: "Off — don't send anything" }, ...s.templates.map((t) => ({ value: t.name, label: `${t.name} (${t.language})` }))]}
-                />
                 {s.templates.length === 0 && (
                   <p className="text-xs text-muted-foreground">No approved templates in Vartify yet. Create one there and wait for Meta to approve it.</p>
                 )}
-                {welcomeTemplate && (
-                  <>
-                    <p className="whitespace-pre-wrap rounded-md bg-accent/50 p-2 text-xs text-muted-foreground">{welcomeTemplate.body}</p>
-                    {welcomeVars.map((v, i) => (
-                      <div key={`${welcome}-${i}`} className="grid grid-cols-[60px_1fr] items-center gap-2">
-                        <Label className="text-xs text-muted-foreground">{`{{${i + 1}}}`}</Label>
-                        <Dropdown
-                          value={v}
-                          placeholder="Choose a lead field"
-                          onChange={(next) => setWelcomeVars((prev) => prev.map((x, j) => (j === i ? next : x)))}
-                          options={s.varFields.map((f) => ({ value: f.key, label: f.label }))}
-                        />
-                      </div>
-                    ))}
-                  </>
-                )}
-                <Button
-                  size="sm"
-                  className="self-start"
-                  disabled={saving || (welcome !== OFF && welcomeVars.some((v) => !v))}
-                  onClick={() =>
-                    save(
-                      welcome === OFF ? { welcomeTemplate: null } : { welcomeTemplate: welcome, welcomeTemplateVars: welcomeVars },
-                      welcome === OFF ? "Welcome message turned off" : "Welcome message saved"
-                    )
-                  }
-                >
-                  Save automation
-                </Button>
+                <WelcomeRow
+                  key={`default-${s.welcomeTemplate}-${s.welcomeTemplateVars.join()}`}
+                  title="Default"
+                  hint="For leads with no product, and for products that don't have their own template below."
+                  offLabel="Off — don't send anything"
+                  saved={s.welcomeTemplate ? { template: s.welcomeTemplate, vars: s.welcomeTemplateVars } : null}
+                  templates={s.templates}
+                  varFields={s.varFields}
+                  saving={saving}
+                  onSave={(body) => save(body, body.welcomeTemplate ? "Default welcome saved" : "Default welcome turned off")}
+                />
+                {s.products.map((product) => {
+                  const saved = s.welcomeByProduct[product] ?? null;
+                  return (
+                    <WelcomeRow
+                      key={`${product}-${saved?.template}-${saved?.vars.join()}`}
+                      title={product}
+                      offLabel="Use the default"
+                      saved={saved}
+                      templates={s.templates}
+                      varFields={s.varFields}
+                      saving={saving}
+                      onSave={(body) =>
+                        save(
+                          { ...body, welcomeProduct: product },
+                          body.welcomeTemplate ? `${product} welcome saved` : `${product} now uses the default welcome`
+                        )
+                      }
+                    />
+                  );
+                })}
               </>
             )}
           </CardContent>
@@ -263,6 +251,81 @@ export default function WhatsAppSettingsPage() {
         description="The CRM will stop sending and reading WhatsApp, and the welcome automation turns off. The saved token and webhook secret are removed; Vartify itself is not changed."
         onConfirm={() => save({ disconnect: true }, "WhatsApp disconnected")}
       />
+    </div>
+  );
+}
+
+/**
+ * One welcome choice — the default or one product's — with its own Save, so
+ * changing one product's template never touches another's.
+ */
+function WelcomeRow({
+  title,
+  hint,
+  offLabel,
+  saved,
+  templates,
+  varFields,
+  saving,
+  onSave,
+}: {
+  title: string;
+  hint?: string;
+  offLabel: string;
+  saved: { template: string; vars: string[] } | null;
+  templates: Template[];
+  varFields: { key: string; label: string }[];
+  saving: boolean;
+  onSave: (body: { welcomeTemplate: string | null; welcomeTemplateVars?: string[] }) => void;
+}) {
+  const [name, setName] = useState(saved?.template ?? OFF);
+  const [vars, setVars] = useState<string[]>(saved?.vars ?? []);
+  const template = templates.find((t) => t.name === name);
+  const changed = name !== (saved?.template ?? OFF) || vars.join() !== (saved?.vars ?? []).join();
+
+  function pick(next: string) {
+    setName(next);
+    const t = templates.find((x) => x.name === next);
+    setVars(Array.from({ length: t?.variableCount ?? 0 }, (_, i) => (i === 0 ? "name" : "")));
+  }
+
+  return (
+    <div className="flex flex-col gap-2 border-t border-border pt-4">
+      <div>
+        <p className="text-sm font-medium">{title}</p>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      <Dropdown
+        value={name}
+        onChange={pick}
+        options={[{ value: OFF, label: offLabel }, ...templates.map((t) => ({ value: t.name, label: `${t.name} (${t.language})` }))]}
+      />
+      {template && (
+        <>
+          <p className="whitespace-pre-wrap rounded-md bg-accent/50 p-2 text-xs text-muted-foreground">{template.body}</p>
+          {vars.map((v, i) => (
+            <div key={`${name}-${i}`} className="grid grid-cols-[60px_1fr] items-center gap-2">
+              <Label className="text-xs text-muted-foreground">{`{{${i + 1}}}`}</Label>
+              <Dropdown
+                value={v}
+                placeholder="Choose a lead field"
+                onChange={(next) => setVars((prev) => prev.map((x, j) => (j === i ? next : x)))}
+                options={varFields.map((f) => ({ value: f.key, label: f.label }))}
+              />
+            </div>
+          ))}
+        </>
+      )}
+      {changed && (
+        <Button
+          size="sm"
+          className="self-start"
+          disabled={saving || (name !== OFF && vars.some((v) => !v))}
+          onClick={() => onSave(name === OFF ? { welcomeTemplate: null } : { welcomeTemplate: name, welcomeTemplateVars: vars })}
+        >
+          Save
+        </Button>
+      )}
     </div>
   );
 }

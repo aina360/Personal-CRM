@@ -6,7 +6,15 @@ import { isAdmin } from "@/lib/permissions";
 import { encryptSecret } from "@/lib/crypto";
 import { getAppUrl } from "@/lib/app-settings";
 import { fetchVartifyAccount, getVartifyConfig, listVartifyTemplates, VartifyError, type VartifyTemplate } from "@/lib/vartify";
-import { VARTIFY_ALLOWED_DOMAIN, WELCOME_VAR_FIELDS, isAllowedVartifyAccount, isWelcomeVarField } from "@/lib/vartify-core";
+import {
+  VARTIFY_ALLOWED_DOMAIN,
+  WELCOME_VAR_FIELDS,
+  isAllowedVartifyAccount,
+  isWelcomeVarField,
+  parseWelcomeByProduct,
+  type WelcomeChoice,
+} from "@/lib/vartify-core";
+import { LEAD_PRODUCTS } from "@/lib/lead-products";
 
 const SETTINGS_ID = "default";
 
@@ -41,6 +49,8 @@ async function snapshot() {
     webhookUrl: appUrl ? `${appUrl}/api/webhooks/vartify` : null,
     welcomeTemplate: row?.welcomeTemplate ?? null,
     welcomeTemplateVars: Array.isArray(row?.welcomeTemplateVars) ? row.welcomeTemplateVars.filter(isWelcomeVarField) : [],
+    welcomeByProduct: parseWelcomeByProduct(row?.welcomeByProduct),
+    products: LEAD_PRODUCTS,
     varFields: WELCOME_VAR_FIELDS,
     templates,
     templatesError,
@@ -57,9 +67,12 @@ const putSchema = z.object({
   // Empty or absent leaves the saved value as it is.
   apiToken: z.string().trim().max(500).optional(),
   webhookSecret: z.string().trim().max(500).optional(),
-  // null turns the welcome automation off.
+  // null turns the welcome automation off (for welcomeProduct: that product
+  // falls back to the default template again).
   welcomeTemplate: z.string().trim().min(1).max(512).nullable().optional(),
   welcomeTemplateVars: z.array(z.string()).max(20).optional(),
+  // Which product the welcome template is for; absent means the default.
+  welcomeProduct: z.enum(LEAD_PRODUCTS).optional(),
   disconnect: z.boolean().optional(),
 });
 
@@ -75,7 +88,15 @@ export async function PUT(req: NextRequest) {
     await db.whatsAppSettings.upsert({
       where: { id: SETTINGS_ID },
       create: { id: SETTINGS_ID, updatedById: user.id },
-      update: { apiToken: null, webhookSecret: null, accountEmail: null, accountName: null, welcomeTemplate: null, updatedById: user.id },
+      update: {
+        apiToken: null,
+        webhookSecret: null,
+        accountEmail: null,
+        accountName: null,
+        welcomeTemplate: null,
+        welcomeByProduct: {},
+        updatedById: user.id,
+      },
     });
     return NextResponse.json(await snapshot());
   }
@@ -108,11 +129,8 @@ export async function PUT(req: NextRequest) {
   if (d.webhookSecret) data.webhookSecret = encryptSecret(d.webhookSecret);
 
   if (d.welcomeTemplate !== undefined) {
-    if (d.welcomeTemplate === null) {
-      data.welcomeTemplate = null;
-      data.welcomeTemplateLang = null;
-      data.welcomeTemplateVars = [];
-    } else {
+    let choice: WelcomeChoice | null = null;
+    if (d.welcomeTemplate !== null) {
       // Only a template Vartify says is approved, with every {{n}} mapped.
       let templates: VartifyTemplate[];
       try {
@@ -127,9 +145,19 @@ export async function PUT(req: NextRequest) {
       if (vars.length !== template.variableCount) {
         return NextResponse.json({ error: `Choose a lead field for each of the template's ${template.variableCount} blanks` }, { status: 400 });
       }
-      data.welcomeTemplate = template.name;
-      data.welcomeTemplateLang = template.language;
-      data.welcomeTemplateVars = vars;
+      choice = { template: template.name, language: template.language, vars };
+    }
+
+    if (d.welcomeProduct) {
+      const row = await db.whatsAppSettings.findUnique({ where: { id: SETTINGS_ID }, select: { welcomeByProduct: true } });
+      const byProduct = parseWelcomeByProduct(row?.welcomeByProduct);
+      if (choice) byProduct[d.welcomeProduct] = choice;
+      else delete byProduct[d.welcomeProduct];
+      data.welcomeByProduct = byProduct;
+    } else {
+      data.welcomeTemplate = choice?.template ?? null;
+      data.welcomeTemplateLang = choice?.language ?? null;
+      data.welcomeTemplateVars = choice?.vars ?? [];
     }
   }
 

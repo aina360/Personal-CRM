@@ -9,6 +9,7 @@ import { SkeletonForm } from "@/components/ui/skeleton";
 import { IconEye, IconEyeOff } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { cn } from "@/lib/utils";
+import { WelcomeEmailCard } from "./welcome-email-card";
 
 interface SmtpSettings {
   host: string;
@@ -272,6 +273,8 @@ export default function EmailSettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <WelcomeEmailCard />
     </div>
   );
 }

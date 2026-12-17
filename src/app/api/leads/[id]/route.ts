@@ -6,6 +6,7 @@ import { isAdmin } from "@/lib/permissions";
 import { broadcastLeadChange, canDeleteLead, getLeadForUser } from "@/lib/leads";
 import { getSocialMembership, isSocialMediaOnlyUser, logSocialClientActivity, broadcastSocialChange } from "@/lib/social-media";
 import { notifyAndPush } from "@/lib/notify";
+import { LEAD_PRODUCTS } from "@/lib/lead-products";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -40,7 +41,8 @@ const patchSchema = z.object({
   email: z.string().email().nullable().optional().or(z.literal("")),
   phone: z.string().nullable().optional(),
   source: z.string().nullable().optional(),
-  product: z.string().nullable().optional(),
+  // One of the fixed product list (src/lib/lead-products.ts); null clears it.
+  product: z.enum(LEAD_PRODUCTS).nullable().optional(),
   priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).optional(),
   status: z.enum([
     "NEW",
