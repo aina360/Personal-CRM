@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogHeader, DialogBody, DialogTitle, useDialog
 import { Tooltip } from "@/components/ui/tooltip";
 import { FilterMenu, type FilterFacet } from "@/components/ui/filter-menu";
 import {
+  IconCalendar,
   IconFileSpreadsheet,
   IconSettings,
   IconCheck,
@@ -323,6 +324,12 @@ export default function AdminAttendancePage() {
           </HelpDialog>
         </div>
         <div className="flex items-center gap-2">
+          <Link href="/admin/attendance/monthly">
+            <Button type="button" size="sm">
+              <IconCalendar className="h-4 w-4" />
+              Monthly report
+            </Button>
+          </Link>
           <a href={exportUrl}>
             <Button type="button" variant="outline" size="sm">
               <IconFileSpreadsheet className="h-4 w-4" />
