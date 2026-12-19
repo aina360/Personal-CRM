@@ -27,6 +27,14 @@ export default function AttendanceSettingsPage() {
       </div>
 
       <AttendanceSettingsPanel />
+
+      <p className="text-sm text-muted-foreground">
+        Is there an attendance machine in the office?{" "}
+        <Link href="/admin/attendance/machine" className="text-teal-text underline">
+          Link it to the CRM
+        </Link>{" "}
+        (Admins only).
+      </p>
     </div>
   );
 }

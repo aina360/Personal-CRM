@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import * as Popover from "@radix-ui/react-popover";
 import type { AttendanceStatus, AttendanceApproval, HalfDayReason } from "@/generated/prisma/enums";
 import { Button } from "@/components/ui/button";
@@ -342,6 +343,13 @@ export default function AdminAttendancePage() {
           </DialogHeader>
           <DialogBody>
             <AttendanceSettingsPanel />
+            <p className="mt-4 text-sm text-muted-foreground">
+              Is there an attendance machine in the office?{" "}
+              <Link href="/admin/attendance/machine" className="text-teal-text underline">
+                Link it to the CRM
+              </Link>{" "}
+              (Admins only).
+            </p>
           </DialogBody>
         </DialogContent>
       </Dialog>
