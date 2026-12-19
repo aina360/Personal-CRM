@@ -299,6 +299,7 @@ model User {
   attendance            Attendance[]           @relation("AttendanceUser")
   attendanceApproved    Attendance[]           @relation("AttendanceApprover")
   attendanceAudits      AttendanceAudit[]      @relation("AttendanceAuditActor")
+  attendanceMachineIds  AttendanceMachineUser[]
 
   meetingsOrganized Meeting[] @relation("MeetingOrganizer")
   meetingsAttending Meeting[] @relation("MeetingAttendees")
@@ -1186,6 +1187,10 @@ model Attendance {
   /// checkIn→checkOut span when workedMinutes is computed.
   breakMinutes     Int                @default(0)
   workedMinutes    Int?
+  /// Set only while checkIn / checkOut came from the office machine, so a
+  /// time someone entered on the dashboard can be told apart from one of its.
+  machineIn        DateTime?
+  machineOut       DateTime?
   calculatedStatus AttendanceStatus?
   status           AttendanceStatus?
   statusOverride   Boolean            @default(false)
@@ -1275,6 +1280,42 @@ model LeavePolicy {
   unpaidMonthlyAllowance Int?
 
   updatedAt DateTime @updatedAt
+}
+
+/// The office attendance machine's link to the CRM (singleton). Its punches
+/// arrive from tools/attendance-sync, run on the PC that has TimeWatch iAS.
+model AttendanceMachine {
+  id             String    @id @default("default")
+  /// sha256 of the sync program's key. The key itself is shown once, never stored.
+  tokenHash      String?   @db.Char(64)
+  /// Punches before this day are not accepted.
+  startDate      DateTime  @db.Date
+  /// Days up to here had their check-out settled after they ended.
+  closedThrough  DateTime? @db.Date
+  lastSeenAt     DateTime?
+  /// When iAS last downloaded from the machine, as the sync program reports it.
+  lastDownloadAt DateTime?
+  updatedAt      DateTime  @updatedAt
+}
+
+/// Who an ID on the attendance machine is. One person may have several.
+model AttendanceMachineUser {
+  machineId String   @id @db.VarChar(32)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Every punch as the machine recorded it.
+model AttendancePunch {
+  machineId String   @db.VarChar(32)
+  at        DateTime
+  createdAt DateTime @default(now())
+
+  @@id([machineId, at])
+  @@index([at])
 }
 
 model AttendanceSettings {
