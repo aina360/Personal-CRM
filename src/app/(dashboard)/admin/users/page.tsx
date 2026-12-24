@@ -362,7 +362,7 @@ export default function UsersPage() {
         <div className="flex items-center gap-1.5">
           <Tooltip label="Export CSV" side="bottom">
             {/* Downloads a CSV attachment, not a page — not <Link>, same convention as admin/attendance's export button. */}
-            <a href={exportUsersUrl}>
+            <a href={exportUsersUrl} download>
               <Button size="icon" variant="outline" aria-label="Export CSV">
                 <IconDownload className="h-4 w-4" />
               </Button>
