@@ -9,6 +9,7 @@ import { parsePageParams } from "@/lib/pagination";
 import { parseFilterParam } from "@/lib/filter-utils";
 import { meetingListWhere } from "@/lib/meetings";
 import { canPickMeetingClient } from "@/lib/meeting-clients";
+import { meetingLengthError } from "@/lib/meeting-limits";
 
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
@@ -77,9 +78,9 @@ export async function GET(req: NextRequest) {
 }
 
 const bodySchema = z.object({
-  title: z.string().min(1).max(200),
-  description: z.string().max(5000).optional().nullable(),
-  location: z.string().max(500).optional().nullable(),
+  title: z.string().min(1),
+  description: z.string().optional().nullable(),
+  location: z.string().optional().nullable(),
   startsAt: z.string(),
   endsAt: z.string().optional().nullable(),
   status: z.enum(["SCHEDULED", "COMPLETED", "CANCELLED"]).optional().default("SCHEDULED"),
@@ -96,6 +97,8 @@ export async function POST(req: NextRequest) {
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const d = parsed.data;
+  const tooLong = meetingLengthError(d);
+  if (tooLong) return NextResponse.json({ error: tooLong }, { status: 400 });
 
   const startsAt = new Date(d.startsAt);
   if (Number.isNaN(startsAt.getTime())) return NextResponse.json({ error: "Invalid start time" }, { status: 400 });

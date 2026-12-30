@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { notifyAndPush } from "@/lib/notify";
 import { isModuleBlocked } from "@/lib/module-permissions-store";
 import { canManageMeeting } from "@/lib/meetings";
+import { MEETING_LIMITS } from "@/lib/meeting-limits";
 
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
@@ -37,7 +38,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const meeting = await db.meeting.create({
     data: {
-      title: `${existing.title} (Copy)`,
+      // Trimmed so a title already at the limit can still be copied.
+      title: `${existing.title.slice(0, MEETING_LIMITS.title - " (Copy)".length)} (Copy)`,
       description: existing.description,
       location: existing.location,
       // A client that's in Trash stays on the original but isn't carried onto new meetings.

@@ -1372,7 +1372,7 @@ model Meeting {
   title          String
   description    String?      @db.Text
   /// Physical location or a video-call link.
-  location       String?
+  location       String?      @db.VarChar(500)
   startsAt       DateTime
   endsAt         DateTime?
   status         MeetingState @default(SCHEDULED)

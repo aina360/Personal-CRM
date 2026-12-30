@@ -20,6 +20,7 @@ import { RowActionsMenu, type RowAction } from "@/components/ui/row-actions";
 import { HorizontalScrollbar } from "@/components/ui/horizontal-scrollbar";
 import { RecencyBadge } from "@/components/ui/recency-badge";
 import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
+import { MEETING_LIMITS, meetingLengthError } from "@/lib/meeting-limits";
 import { IconPlus, IconClock, IconUsers, IconPencil, IconTrash, IconBell, IconCopy } from "@/components/icons";
 import { useToast } from "@/components/providers/toast-provider";
 import { HelpDialog, HelpSection } from "@/components/ui/help-dialog";
@@ -726,6 +727,8 @@ function MeetingDialog({
 
   async function save() {
     if (!title.trim()) return toast.error("Title is required");
+    const tooLong = meetingLengthError({ title: title.trim(), description: description.trim(), location: location.trim() });
+    if (tooLong) return toast.error("Couldn't save the meeting", tooLong);
     if (!startsAt) return toast.error("Start time is required");
     if (endsAt && endsAt < startsAt) return toast.error("End time must be after the start time");
     setSaving(true);
@@ -785,12 +788,17 @@ function MeetingDialog({
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="m-title">Title</Label>
-              <Input id="m-title" value={title} disabled={readOnly} onChange={(e) => setTitle(e.target.value)} placeholder="Weekly sync" />
+              <Input id="m-title" maxLength={MEETING_LIMITS.title} value={title} disabled={readOnly} onChange={(e) => setTitle(e.target.value)} placeholder="Weekly sync" />
             </div>
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="m-desc">Agenda / notes</Label>
               <Textarea id="m-desc" value={description} disabled={readOnly} onChange={(e) => setDescription(e.target.value)} placeholder="What's this meeting about?" />
+              {description.length > MEETING_LIMITS.description * 0.8 && (
+                <p className={cn("text-xs", description.length > MEETING_LIMITS.description ? "text-destructive" : "text-muted-foreground")}>
+                  {description.length.toLocaleString("en-US")} / {MEETING_LIMITS.description.toLocaleString("en-US")} characters
+                </p>
+              )}
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -818,7 +826,7 @@ function MeetingDialog({
 
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="m-loc">Location or link</Label>
-              <Input id="m-loc" value={location} disabled={readOnly} onChange={(e) => setLocation(e.target.value)} placeholder="Meeting room 2, or https://meet.…" />
+              <Input id="m-loc" maxLength={MEETING_LIMITS.location} value={location} disabled={readOnly} onChange={(e) => setLocation(e.target.value)} placeholder="Meeting room 2, or https://meet.…" />
             </div>
 
             <div className="flex flex-col gap-1.5">

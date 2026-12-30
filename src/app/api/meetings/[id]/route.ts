@@ -8,6 +8,7 @@ import { combinedTeamScopeFor } from "@/lib/team-scope";
 import { moduleAccessScope, isModuleBlocked } from "@/lib/module-permissions-store";
 import { canManageMeeting as canManage } from "@/lib/meetings";
 import { canPickMeetingClient } from "@/lib/meeting-clients";
+import { meetingLengthError } from "@/lib/meeting-limits";
 
 const meetingInclude = {
   organizer: { select: { id: true, name: true, email: true } },
@@ -16,9 +17,9 @@ const meetingInclude = {
 };
 
 const patchSchema = z.object({
-  title: z.string().min(1).max(200).optional(),
-  description: z.string().max(5000).nullable().optional(),
-  location: z.string().max(500).nullable().optional(),
+  title: z.string().min(1).optional(),
+  description: z.string().nullable().optional(),
+  location: z.string().nullable().optional(),
   startsAt: z.string().optional(),
   endsAt: z.string().nullable().optional(),
   status: z.enum(["SCHEDULED", "COMPLETED", "CANCELLED"]).optional(),
@@ -74,6 +75,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
   const parsed = patchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid input" }, { status: 400 });
   const d = parsed.data;
+  const tooLong = meetingLengthError(d);
+  if (tooLong) return NextResponse.json({ error: tooLong }, { status: 400 });
 
   // Read the attendee list before the update so newly-added attendees can be
   // told apart from ones already on the meeting — an edit that doesn't touch
