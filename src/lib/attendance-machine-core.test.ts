@@ -7,6 +7,7 @@ import {
   planDay,
   punchDayBounds,
   punchDayKey,
+  readDirectPunch,
   sameTimes,
   type DayTimes,
 } from "./attendance-machine-core";
@@ -91,5 +92,21 @@ describe("isSettledByPerson", () => {
     expect(isSettledByPerson({ ...auto, approvedById: "u1" })).toBe(true);
     expect(isSettledByPerson({ ...auto, statusOverride: true })).toBe(true);
     expect(isSettledByPerson({ ...auto, audits: 1 })).toBe(true);
+  });
+});
+
+describe("a punch the machine sends itself", () => {
+  const punch = { user_id: "7", io_time: "20261230160920", log_image: null, verify_mode: 268435456 };
+
+  it("is the same punch as the one iAS writes, which has no seconds", () => {
+    expect(readDirectPunch(punch)).toEqual({ machineId: "7", at: parseMachineTime("2026-12-30 16:09:00") });
+    expect(readDirectPunch({ ...punch, user_id: "000000000007" })).toEqual(readDirectPunch(punch));
+  });
+
+  it("is nothing when it names no person or no real time", () => {
+    for (const bad of [{ user_id: "" }, { user_id: "0" }, { user_id: "abc" }, { user_id: undefined }, { io_time: "20261332000000" }, { io_time: null }]) {
+      expect(readDirectPunch({ ...punch, ...bad })).toBeNull();
+    }
+    expect(readDirectPunch(null)).toBeNull();
   });
 });

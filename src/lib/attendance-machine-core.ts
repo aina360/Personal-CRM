@@ -50,6 +50,25 @@ export function parseMachineTime(raw: string): Date | null {
   return new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 19) === `${m[1]}T${m[2]}` ? at : null;
 }
 
+/** "20261230160920", as the machine writes a time when it sends punches itself. */
+export function parseCompactTime(raw: unknown): Date | null {
+  const m = typeof raw === "string" ? /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(raw) : null;
+  return m && parseMachineTime(`${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]}`);
+}
+
+/**
+ * A punch the machine sent itself. iAS drops the seconds, so they are dropped
+ * here too: a punch that arrives both ways is then the same one. Null when the
+ * message isn't about a person, such as a refused face.
+ */
+export function readDirectPunch(data: unknown): { machineId: string; at: Date } | null {
+  const { user_id, io_time } = (data ?? {}) as { user_id?: unknown; io_time?: unknown };
+  const id = String(user_id ?? "").trim();
+  const at = parseCompactTime(io_time);
+  if (!at || !/^\d{1,32}$/.test(id) || /^0+$/.test(id)) return null;
+  return { machineId: normalizeMachineId(id), at: new Date(Math.floor(at.getTime() / 60_000) * 60_000) };
+}
+
 /** "000000000007" and "7" are the same ID. */
 export function normalizeMachineId(raw: string): string {
   return raw.trim().replace(/^0+(?=.)/, "");

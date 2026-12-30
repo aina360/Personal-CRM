@@ -25,6 +25,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "server.js",
+    "machine-listener.js",
     "src/generated/**",
   ]),
 ]);
