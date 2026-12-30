@@ -110,9 +110,10 @@ export function MonthlyReportView({ canDownload }: { canDownload: boolean }) {
         body: JSON.stringify({ year: Number(year), month: Number(month), clientId: clientId === ALL ? null : clientId }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) return toast.error("Couldn't create the month", d.error);
-      if (d.clients === 0) toast.error("Nothing to create", "No active client here has a content plan yet. Choose a client and set its content plan.");
+      if (!res.ok) toast.error("Couldn't create the month", d.error);
+      else if (d.clients === 0) toast.error("Nothing to create", "No active client here has a content plan yet. Choose a client and set its content plan.");
       else toast.success(d.created ? `${d.created} entries created` : "Already up to date", `${MONTHS[Number(month) - 1].label} ${year}`);
+      // After a failure too: clients are generated one at a time, so some may have been created.
       load();
     } finally {
       setCreating(false);

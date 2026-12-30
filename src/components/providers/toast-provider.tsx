@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { IconCheck, IconX } from "@/components/icons";
 import { cn } from "@/lib/utils";
@@ -84,13 +84,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismiss]
   );
 
-  const api: ToastContextValue = {
-    toast,
-    success: (title, description) => toast({ title, description, variant: "success" }),
-    error: (title, description) => toast({ title, description, variant: "error" }),
-    warning: (title, description) => toast({ title, description, variant: "warning" }),
-    info: (title, description) => toast({ title, description, variant: "info" }),
-  };
+  // Must keep the same identity across renders: views list it in the deps of
+  // their data-loading callbacks, so a new object per toast would refetch them.
+  const api = useMemo<ToastContextValue>(
+    () => ({
+      toast,
+      success: (title, description) => toast({ title, description, variant: "success" }),
+      error: (title, description) => toast({ title, description, variant: "error" }),
+      warning: (title, description) => toast({ title, description, variant: "warning" }),
+      info: (title, description) => toast({ title, description, variant: "info" }),
+    }),
+    [toast]
+  );
 
   return (
     <ToastContext.Provider value={api}>
@@ -203,17 +208,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Safe no-op fallback if used outside the provider. */
+const NOOP_API: ToastContextValue = {
+  toast: () => {},
+  success: () => {},
+  error: () => {},
+  warning: () => {},
+  info: () => {},
+};
+
 export function useToast(): ToastContextValue {
-  const ctx = useContext(ToastContext);
-  if (!ctx) {
-    // Safe no-op fallback if used outside the provider.
-    return {
-      toast: () => {},
-      success: () => {},
-      error: () => {},
-      warning: () => {},
-      info: () => {},
-    };
-  }
-  return ctx;
+  return useContext(ToastContext) ?? NOOP_API;
 }
