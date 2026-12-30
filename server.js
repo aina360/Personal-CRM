@@ -3,6 +3,7 @@ const { parse } = require("url");
 const next = require("next");
 const { Server } = require("socket.io");
 const crypto = require("crypto");
+const { createMachineListener } = require("./machine-listener");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = process.env.HOST ?? "localhost";
@@ -146,6 +147,24 @@ app.prepare().then(() => {
   // …and can ask who's currently connected, so a push notification isn't sent
   // to someone who is sitting in the app and already got an in-app toast.
   globalThis.__online = online;
+
+  // The office attendance machine sends its punches here. Off in development
+  // unless a port is set, and off anywhere with ATTENDANCE_MACHINE_PORT=0.
+  const machinePort = Number(process.env.ATTENDANCE_MACHINE_PORT ?? (dev ? 0 : 8055));
+  if (machinePort) {
+    const machineServer = createMachineListener(async (message) => {
+      const res = await fetch(`http://127.0.0.1:${port}/api/attendance/machine/direct`, {
+        method: "POST",
+        headers: { "x-cron-secret": process.env.CRON_SECRET, "content-type": "application/json" },
+        body: JSON.stringify(message),
+      });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      return (await res.json()).code;
+    });
+    // Never take the CRM down over this, e.g. when the port is already in use.
+    machineServer.on("error", (e) => console.error("Attendance machine listener:", e.message));
+    machineServer.listen(machinePort, "0.0.0.0", () => console.log(`> Attendance machine port ${machinePort}`));
+  }
 
   httpServer.listen(port, () => {
     console.log(`> Aina CRM ready on http://${hostname}:${port}`);

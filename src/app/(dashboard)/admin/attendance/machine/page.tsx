@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
 import { IconChevronLeft } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -20,6 +20,7 @@ interface Snapshot {
   startDate: string;
   lastSeenAt: string | null;
   lastDownloadAt: string | null;
+  direct: { code: string | null; port: number; seenAt: string | null; refusedAt: string | null; clockAheadMinutes: number | null };
   users: { id: string; name: string; surname: string | null }[];
   ids: { machineId: string; userId: string | null; punches: number; lastAt: string | null; recent: string[] }[];
   missingPunch: { id: string; date: string; checkIn: string | null; user: { name: string; surname: string | null } }[];
@@ -29,15 +30,18 @@ const NOBODY = "";
 /** The sync program calls every 5 minutes; iAS should download at least every hour while the office is open. */
 const LINK_STALE_MS = 20 * 60_000;
 const DOWNLOAD_STALE_MS = 60 * 60_000;
+/** Sending by itself, the machine connects every 20 seconds. */
+const DIRECT_STALE_MS = 5 * 60_000;
 
 const fullName = (u: { name: string; surname: string | null }) => [u.name, u.surname].filter(Boolean).join(" ");
 const dayAndTime = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 /**
- * Admin → Attendance → Machine: links the office attendance machine. Its
- * punches arrive from a small program on the office PC (tools/attendance-sync);
- * here an Admin gives that program its key and says whose each machine ID is.
+ * Admin → Attendance → Machine: links the office attendance machine. It sends
+ * its punches here itself (machine-listener.js), or a small program on the
+ * office PC does (tools/attendance-sync). Here an Admin sets up either, and says
+ * whose each machine ID is.
  */
 export default function AttendanceMachinePage() {
   const toast = useToast();
@@ -45,6 +49,7 @@ export default function AttendanceMachinePage() {
   const [loadedAt, setLoadedAt] = useState(0);
   const [newKey, setNewKey] = useState<string | null>(null);
   const [confirmKey, setConfirmKey] = useState(false);
+  const [confirmCode, setConfirmCode] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
 
   function show(data: Snapshot) {
@@ -89,6 +94,21 @@ export default function AttendanceMachinePage() {
     setSnap((s) => s && { ...s, hasKey: true });
   }
 
+  async function createCode() {
+    const res = await fetch("/api/attendance/machine/code", { method: "POST" });
+    const fresh = res.ok ? await fetch("/api/attendance/machine") : res;
+    const data = await fresh.json().catch(() => ({}));
+    if (!fresh.ok) {
+      toast.error("No code created", data.error);
+      return;
+    }
+    show(data as Snapshot);
+  }
+
+  const direct = snap?.direct;
+  const directOk = !!direct?.seenAt && loadedAt - Date.parse(direct.seenAt) < DIRECT_STALE_MS;
+  const directRefused = !directOk && !!direct?.refusedAt && loadedAt - Date.parse(direct.refusedAt) < DIRECT_STALE_MS;
+  const clockAhead = (directOk && direct?.clockAheadMinutes) || 0;
   const linkOk = !!snap?.lastSeenAt && loadedAt - Date.parse(snap.lastSeenAt) < LINK_STALE_MS;
   const downloadOld = !!snap?.lastDownloadAt && loadedAt - Date.parse(snap.lastDownloadAt) > DOWNLOAD_STALE_MS;
   const unmatched = snap?.ids.filter((i) => !i.userId).length ?? 0;
@@ -114,17 +134,78 @@ export default function AttendanceMachinePage() {
           <Card>
             <CardContent className="flex flex-col gap-4 p-6">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-semibold">Connection</h2>
+                <h2 className="text-sm font-semibold">Direct from the machine</h2>
+                <Badge variant={directOk ? "success" : "secondary"}>
+                  {directOk ? "Connected" : snap.direct.seenAt ? "Not responding" : "Not set up"}
+                </Badge>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                The machine sends each punch here as it is made, over the office internet. No PC or iAS is needed.
+              </p>
+              {snap.direct.code ? (
+                <>
+                  <p className="text-sm text-muted-foreground">
+                    Machine last connected: {snap.direct.seenAt ? dayAndTime(snap.direct.seenAt) : "never"}
+                  </p>
+                  {snap.direct.seenAt && !directOk && (
+                    <p className="text-sm text-destructive">Check that the machine is on and the office internet is working.</p>
+                  )}
+                  {directRefused && (
+                    <p className="text-sm text-destructive">A machine is connecting, but its Dev. Name isn&apos;t the code below.</p>
+                  )}
+                  {Math.abs(clockAhead) >= 2 && (
+                    <p className="text-sm text-destructive">
+                      The machine&apos;s clock is {Math.abs(clockAhead)} minutes {clockAhead > 0 ? "ahead" : "behind"}, and so are its punches. Set the
+                      right time in the machine&apos;s menu.
+                    </p>
+                  )}
+                  <div className="flex flex-col gap-2">
+                    <Label>In the machine&apos;s menu, under Network</Label>
+                    <dl className="grid max-w-md grid-cols-[8rem_1fr] gap-y-1 text-sm">
+                      {[
+                        ["Mode", "WAN"],
+                        ["Dev. Name", snap.direct.code],
+                        ["ServerIP", window.location.hostname],
+                        ["ServerPort", String(snap.direct.port)],
+                        ["Realtime Req", "Yes"],
+                      ].map(([name, value]) => (
+                        <Fragment key={name}>
+                          <dt className="text-muted-foreground">{name}</dt>
+                          <dd className="break-all font-mono">{value}</dd>
+                        </Fragment>
+                      ))}
+                    </dl>
+                    <p className="text-xs text-muted-foreground">
+                      The machine can&apos;t encrypt what it sends. When a person is added or changed on it, that includes their name and photo. The CRM
+                      doesn&apos;t keep those.
+                    </p>
+                  </div>
+                  <Button size="sm" variant="outline" className="self-start" onClick={() => setConfirmCode(true)}>
+                    Create a new code
+                  </Button>
+                </>
+              ) : (
+                <Button size="sm" variant="outline" className="self-start" onClick={createCode}>
+                  Set up
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex flex-col gap-4 p-6">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold">Through iAS on the office PC</h2>
                 <Badge variant={linkOk ? "success" : "secondary"}>{linkOk ? "Connected" : snap.lastSeenAt ? "Not responding" : "Not set up"}</Badge>
               </div>
               <div className="grid gap-1 text-sm text-muted-foreground">
                 <p>Office PC last connected: {snap.lastSeenAt ? dayAndTime(snap.lastSeenAt) : "never"}</p>
                 <p>iAS last downloaded from the machine: {snap.lastDownloadAt ? dayAndTime(snap.lastDownloadAt) : "not known yet"}</p>
               </div>
-              {snap.lastSeenAt && !linkOk && (
+              {snap.lastSeenAt && !linkOk && !directOk && (
                 <p className="text-sm text-destructive">Check that the office PC is on, signed in and online. Punches made meanwhile arrive once it is.</p>
               )}
-              {linkOk && downloadOld && (
+              {linkOk && downloadOld && !directOk && (
                 <p className="text-sm text-destructive">
                   The link works, but iAS hasn&apos;t downloaded from the machine for over an hour. If the office is open, check that iAS is running
                   and its automatic download is on.
@@ -147,6 +228,11 @@ export default function AttendanceMachinePage() {
                 )}
               </div>
 
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="flex flex-col gap-4 p-6">
               <div className="flex max-w-xs flex-col gap-2">
                 <Label>Count punches from</Label>
                 <DatePicker
@@ -155,7 +241,7 @@ export default function AttendanceMachinePage() {
                   onChange={(v) => v && v !== snap.startDate && patch({ startDate: v }, "Start date saved")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  An earlier date brings in older punches at the next sync. A later one doesn&apos;t remove days already filled in.
+                  An earlier date brings in older punches from iAS at the next sync. A later one doesn&apos;t remove days already filled in.
                 </p>
               </div>
             </CardContent>
@@ -171,7 +257,7 @@ export default function AttendanceMachinePage() {
                 Choose the person for each ID. The names are in iAS under Master → Employee. Their attendance is filled in as soon as you choose.
               </p>
               {snap.ids.length === 0 ? (
-                <p className="text-sm text-muted-foreground">The IDs appear here after the office PC sends its first punches.</p>
+                <p className="text-sm text-muted-foreground">The IDs appear here after the first punches arrive.</p>
               ) : (
                 <div className="flex flex-col divide-y divide-border">
                   {snap.ids.map((i) => (
@@ -221,6 +307,16 @@ export default function AttendanceMachinePage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmCode}
+        onOpenChange={setConfirmCode}
+        title="Create a new code?"
+        description="The machine is refused until its Dev. Name is the new code. It keeps the punches made meanwhile."
+        confirmLabel="Create a new code"
+        loadingLabel="Creating…"
+        onConfirm={createCode}
+      />
 
       <ConfirmDialog
         open={confirmKey}

@@ -6,6 +6,7 @@ import { isAdmin } from "@/lib/permissions";
 import { dateFromKey, istDateKey, keyFromDate } from "@/lib/attendance";
 import { addDays, punchDayKey } from "@/lib/attendance-machine-core";
 import { assignMachineId, getMachine } from "@/lib/attendance-machine";
+import { linkState } from "@/lib/attendance-machine-direct";
 
 const RECENT_PER_ID = 6;
 
@@ -36,6 +37,13 @@ async function snapshot() {
     startDate: keyFromDate(machine.startDate),
     lastSeenAt: machine.lastSeenAt,
     lastDownloadAt: machine.lastDownloadAt,
+    direct: {
+      code: machine.deviceCode,
+      port: Number(process.env.ATTENDANCE_MACHINE_PORT ?? 8055),
+      seenAt: machine.directSeenAt,
+      refusedAt: linkState.refusedAt && new Date(linkState.refusedAt),
+      clockAheadMinutes: linkState.clockAheadMs === null ? null : Math.round(linkState.clockAheadMs / 60_000),
+    },
     users,
     ids: ids
       .map((i) => ({

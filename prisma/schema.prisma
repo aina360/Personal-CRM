@@ -1295,6 +1295,11 @@ model AttendanceMachine {
   lastSeenAt     DateTime?
   /// When iAS last downloaded from the machine, as the sync program reports it.
   lastDownloadAt DateTime?
+  /// What the machine's "Dev. Name" must be for it to send punches here itself.
+  deviceCode     String?   @db.VarChar(16)
+  /// The machine that last connected with that code, by its "Cloud ID".
+  cloudId        String?   @db.VarChar(32)
+  directSeenAt   DateTime?
   updatedAt      DateTime  @updatedAt
 }
 

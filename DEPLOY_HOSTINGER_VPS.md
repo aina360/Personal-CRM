@@ -115,6 +115,16 @@ sudo ufw enable
 sudo ufw status
 ```
 
+If the office attendance machine sends its punches to the CRM itself (Admin →
+Attendance → Machine), it needs a port of its own, because it can't use HTTPS:
+
+```bash
+sudo ufw allow 8055/tcp
+```
+
+`ATTENDANCE_MACHINE_PORT` in `.env` changes the port, and `0` turns it off. If a
+firewall is also set up in hPanel, allow the port there too.
+
 Timezone (the app is fixed to Asia/Kolkata, so match it — server-side dates and
 `createdAt` ordering read correctly in logs):
 
